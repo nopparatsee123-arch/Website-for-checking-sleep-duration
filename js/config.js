@@ -1,0 +1,46 @@
+/**
+ * config.js
+ * ค่าตั้งต้นของแอป SleepDuo และ Firebase Realtime Database
+ * ------------------------------------------------------------------
+ * วิธีเปิดใช้งานซิงค์ออนไลน์ผ่าน Firebase:
+ * 1. สร้างโปรเจกต์ใน https://console.firebase.google.com/
+ * 2. เปิดใช้งาน Realtime Database (ตั้ง Rules ให้ read/write ได้สำหรับแอปส่วนตัว)
+ * 3. นำค่า firebaseConfig มาวางแทนค่าว่างด้านล่าง
+ *    (หากยังไม่ได้ใส่ ระบบจะทำงานด้วย localStorage อัตโนมัติ)
+ */
+
+window.APP_CONFIG = {
+  FIREBASE_CONFIG: {
+    apiKey: "",
+    authDomain: "",
+    databaseURL: "",
+    projectId: "",
+    storageBucket: "",
+    messagingSenderId: "",
+    appId: ""
+  },
+
+  FIREBASE_ROOT_PATH: "sleepDuoData",
+
+  SLEEP_TARGET_HOURS: 8,
+
+  STORAGE_KEYS: {
+    DEVICE_USER: "sleepduo_device_user",
+    LOCAL_DATA: "sleepduo_local_data_v1"
+  },
+
+  PROFILES: {
+    me: {
+      id: "me",
+      name: "ผม",
+      emoji: "🐺",
+      color: "#38bdf8"
+    },
+    partner: {
+      id: "partner",
+      name: "แมวอ้วง",
+      emoji: "🐱",
+      color: "#c084fc"
+    }
+  }
+};

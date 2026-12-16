@@ -1,0 +1,397 @@
+ิ<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SleepDuo — ติดตามการนอนคู่รัก</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="เมนูหลัก">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-title">SleepDuo</span>
+            <span class="brand-sub" id="brandSub">ผม &amp; แมวอ้วง</span>
+          </div>
+        </div>
+
+        <nav class="nav-section" aria-label="เลือกดูข้อมูล">
+          <div class="nav-label">ดูข้อมูลการนอน</div>
+          <button type="button" class="nav-item active" data-view="me" id="navViewMe">
+            <span class="nav-icon" id="navIconMe">🐺</span>
+            <span class="nav-text" id="navTextMe">ข้อมูลของผม</span>
+            <span class="nav-dot" id="navDotMe"></span>
+          </button>
+          <button type="button" class="nav-item" data-view="partner" id="navViewPartner">
+            <span class="nav-icon" id="navIconPartner">🐱</span>
+            <span class="nav-text" id="navTextPartner">ข้อมูลแมวอ้วง</span>
+            <span class="nav-dot" id="navDotPartner"></span>
+          </button>
+        </nav>
+
+        <div class="nav-section">
+          <div class="nav-label">จัดการบันทึก &amp; โปรไฟล์</div>
+          <button type="button" class="nav-item nav-action" id="openManualModalBtn">
+            <span class="nav-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="16"></line>
+                <line x1="8" y1="12" x2="16" y2="12"></line>
+              </svg>
+            </span>
+            <span class="nav-text">บันทึกเวลาย้อนหลัง</span>
+          </button>
+          <button type="button" class="nav-item" id="openProfileModalBtn">
+            <span class="nav-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            </span>
+            <span class="nav-text">เปลี่ยนชื่อ &amp; โปรไฟล์</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="device-box">
+          <div class="device-box-label">เครื่องนี้ใครใช้</div>
+          <div class="segmented-control" role="group" aria-label="เลือกผู้ใช้เครื่องนี้">
+            <button type="button" class="seg-btn active" data-device-user="me" id="deviceBtnMe">🐺 ผม</button>
+            <button type="button" class="seg-btn" data-device-user="partner" id="deviceBtnPartner">🐱 แมวอ้วง</button>
+          </div>
+        </div>
+
+        <div class="sync-badge" id="syncBadge">
+          <span class="sync-dot"></span>
+          <span id="syncText">กำลังเชื่อมต่อ...</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrapper">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="เปิดเมนู">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+
+          <div class="partner-status-pill" id="partnerStatusPill">
+            <span class="status-pulse" id="partnerStatusDot"></span>
+            <span class="status-label-muted">สถานะอีกฝ่าย:</span>
+            <strong id="partnerStatusText">แมวอ้วงยังตื่น 🐱</strong>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" class="sleep-toggle-btn" id="sleepToggleBtn">
+            🌙 กดเพื่อเข้านอน
+          </button>
+          <button type="button" class="current-device-pill" id="currentDevicePill" title="คลิกเพื่อแก้ไขโปรไฟล์และชื่อ">
+            <span class="avatar-circle" id="currentDeviceAvatar">🐺</span>
+            <span class="device-user-name" id="currentDeviceName">ผม</span>
+            <span class="edit-hint-icon" aria-hidden="true">✎</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Dashboard Content -->
+      <main class="dashboard">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title" id="pageTitle">ติดตามการนอนของผม</h1>
+            <p class="page-date" id="pageDate">--</p>
+          </div>
+          <div class="header-quick-actions">
+            <button type="button" class="btn-ghost-sm" id="headerAddLogBtn">+ เพิ่มเวลาย้อนหลัง</button>
+          </div>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <section class="kpi-grid" aria-label="สรุปสถิติการนอน">
+          <article class="card kpi-card">
+            <div class="kpi-icon kpi-icon-cyan">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+            </div>
+            <div class="kpi-label">เวลานอนล่าสุด</div>
+            <div class="kpi-value-row">
+              <span class="kpi-value" id="kpiLatestValue">0.00</span>
+              <span class="kpi-unit">ชั่วโมง</span>
+            </div>
+            <div class="kpi-progress-track">
+              <div class="kpi-progress-fill fill-cyan" id="kpiLatestBar" style="width: 0%"></div>
+            </div>
+            <div class="kpi-target">เป้าหมาย: 8 ชม.</div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-icon kpi-icon-blue">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+            </div>
+            <div class="kpi-label">เฉลี่ย 7 วัน</div>
+            <div class="kpi-value-row">
+              <span class="kpi-value" id="kpiAvgValue">0.00</span>
+              <span class="kpi-unit">ชั่วโมง</span>
+            </div>
+            <div class="kpi-progress-track">
+              <div class="kpi-progress-fill fill-blue" id="kpiAvgBar" style="width: 0%"></div>
+            </div>
+            <div class="kpi-target">เป้าหมาย: 8 ชม.</div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-icon kpi-icon-indigo">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                <polyline points="17 6 23 6 23 12"></polyline>
+              </svg>
+            </div>
+            <div class="kpi-label">คะแนนการนอน</div>
+            <div class="kpi-value-row">
+              <span class="kpi-value" id="kpiScoreValue">--</span>
+              <span class="kpi-unit">คะแนน</span>
+            </div>
+            <div class="kpi-progress-track">
+              <div class="kpi-progress-fill fill-indigo" id="kpiScoreBar" style="width: 0%"></div>
+            </div>
+            <div class="kpi-target">เป้าหมาย: 75+</div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-icon kpi-icon-purple">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+            </div>
+            <div class="kpi-label">ทำได้ตามเป้า</div>
+            <div class="kpi-value-row">
+              <span class="kpi-value" id="kpiGoalValue">0</span>
+              <span class="kpi-unit">%</span>
+            </div>
+            <div class="kpi-progress-track">
+              <div class="kpi-progress-fill fill-purple" id="kpiGoalBar" style="width: 0%"></div>
+            </div>
+            <div class="kpi-target" id="kpiGoalSub">เป้าหมาย: 80%+</div>
+          </article>
+        </section>
+
+        <!-- Middle Grid: Real-time Status + Couple Comparison & Weekly Chart -->
+        <section class="middle-grid">
+          <!-- Left: Real-time Status + Couple Comparison -->
+          <article class="card comparison-card">
+            <div class="card-header">
+              <h2 class="card-title">สถานะเรียลไทม์ &amp; เปรียบเทียบ</h2>
+            </div>
+
+            <div class="compare-bar-wrap" aria-label="แถบเปรียบเทียบชั่วโมงนอนของทั้งคู่">
+              <div class="compare-bar-track">
+                <div class="compare-seg seg-me" id="compareSegMe" style="width: 50%"></div>
+                <div class="compare-seg seg-partner" id="compareSegPartner" style="width: 50%"></div>
+              </div>
+              <div class="compare-bar-caption" id="compareBarCaption">รวมชั่วโมงนอนสัปดาห์นี้</div>
+            </div>
+
+            <div class="status-list">
+              <div class="status-row">
+                <div class="status-row-left">
+                  <span class="status-avatar-mini" id="statusAvatarMe">🐺</span>
+                  <div>
+                    <div class="status-person-name" id="statusNameMe">ผม</div>
+                    <div class="status-person-live" id="liveStatusMe">ตื่นอยู่</div>
+                  </div>
+                </div>
+                <div class="status-row-right">
+                  <div class="status-hours" id="compareHoursMe">0.00 ชม.</div>
+                  <div class="status-pct pct-me" id="comparePctMe">50%</div>
+                </div>
+              </div>
+
+              <div class="status-row">
+                <div class="status-row-left">
+                  <span class="status-avatar-mini" id="statusAvatarPartner">🐱</span>
+                  <div>
+                    <div class="status-person-name" id="statusNamePartner">แมวอ้วง</div>
+                    <div class="status-person-live" id="liveStatusPartner">ตื่นอยู่</div>
+                  </div>
+                </div>
+                <div class="status-row-right">
+                  <div class="status-hours" id="compareHoursPartner">0.00 ชม.</div>
+                  <div class="status-pct pct-partner" id="comparePctPartner">50%</div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Right: Dual Bar Chart Weekly Sleep Duration -->
+          <article class="card chart-card">
+            <div class="card-header chart-header">
+              <h2 class="card-title">ชั่วโมงการนอนรายสัปดาห์ (Weekly Sleep Duration)</h2>
+              <div class="chart-legend">
+                <span class="legend-item"><span class="legend-dot dot-me"></span> <span id="legendMeText">ผม</span></span>
+                <span class="legend-item"><span class="legend-dot dot-partner"></span> <span id="legendPartnerText">แมวอ้วง</span></span>
+              </div>
+            </div>
+            <div class="chart-container" id="chartContainer">
+              <canvas id="weeklySleepChart" aria-label="กราฟแท่งเปรียบเทียบชั่วโมงการนอนรายสัปดาห์"></canvas>
+              <div id="chartTooltip" class="chart-tooltip" hidden></div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Bottom Section: Sleep History -->
+        <section class="history-section" aria-label="ประวัติการนอน">
+          <div class="section-header">
+            <h2 class="section-title" id="historySectionTitle">ประวัติการนอน (Sleep History)</h2>
+            <span class="history-count" id="historyCount">0 รายการ</span>
+          </div>
+
+          <div id="historyGrid" class="history-grid"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal: บันทึกเวลาย้อนหลัง -->
+  <div id="manualModal" class="modal-overlay" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle" class="modal-title">บันทึกเวลานอนย้อนหลัง</h3>
+        <button type="button" class="modal-close" id="closeModalBtn" aria-label="ปิดหน้าต่าง">&times;</button>
+      </div>
+
+      <form id="manualSleepForm" class="modal-form">
+        <div class="form-group">
+          <label for="manualUserSelect" class="form-label">บันทึกให้ใคร</label>
+          <select id="manualUserSelect" class="form-input">
+            <option value="me">🐺 ผม</option>
+            <option value="partner">🐱 แมวอ้วง</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="manualBedTime" class="form-label">เวลาเข้านอน</label>
+            <input type="datetime-local" id="manualBedTime" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label for="manualWakeTime" class="form-label">เวลาตื่นนอน</label>
+            <input type="datetime-local" id="manualWakeTime" class="form-input" required />
+          </div>
+        </div>
+
+        <div id="manualPreview" class="manual-preview">
+          <span>ระยะเวลานอน:</span>
+          <strong id="manualPreviewDuration">--</strong>
+        </div>
+
+        <p id="manualError" class="form-error" hidden></p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="cancelModalBtn">ยกเลิก</button>
+          <button type="submit" class="btn-primary">บันทึกข้อมูล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: เปลี่ยนชื่อและรูปโปรไฟล์ -->
+  <div id="profileModal" class="modal-overlay" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="profileModalTitle" class="modal-title">แก้ไขชื่อ &amp; โปรไฟล์</h3>
+        <button type="button" class="modal-close" id="closeProfileModalBtn" aria-label="ปิดหน้าต่าง">&times;</button>
+      </div>
+
+      <div class="profile-tabs" role="tablist">
+        <button type="button" class="profile-tab active" data-edit-user="me" id="profileTabMe">โปรไฟล์คนที่ 1</button>
+        <button type="button" class="profile-tab" data-edit-user="partner" id="profileTabPartner">โปรไฟล์คนที่ 2</button>
+      </div>
+
+      <form id="profileForm" class="modal-form">
+        <div class="avatar-upload-row">
+          <div class="avatar-preview-lg" id="profilePreviewAvatar">🐺</div>
+          <div class="avatar-upload-controls">
+            <label for="profileImageInput" class="btn-ghost-sm upload-label">📷 อัปโหลดรูปโปรไฟล์</label>
+            <input type="file" id="profileImageInput" accept="image/*" hidden />
+            <button type="button" class="btn-link-muted" id="clearProfileImageBtn" hidden>ใช้ไอคอนอิโมจิแทน</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="profileNameInput" class="form-label">ชื่อที่แสดง</label>
+          <input type="text" id="profileNameInput" class="form-input" maxlength="20" placeholder="เช่น ผม, แมวอ้วง, ที่รัก" required />
+        </div>
+
+        <div class="form-group">
+          <div class="form-label">หรือเลือกไอคอนอิโมจิ</div>
+          <div class="emoji-grid" id="emojiGrid">
+            <button type="button" class="emoji-btn" data-emoji="🐺">🐺</button>
+            <button type="button" class="emoji-btn" data-emoji="🐱">🐱</button>
+            <button type="button" class="emoji-btn" data-emoji="🐻">🐻</button>
+            <button type="button" class="emoji-btn" data-emoji="🐰">🐰</button>
+            <button type="button" class="emoji-btn" data-emoji="🐼">🐼</button>
+            <button type="button" class="emoji-btn" data-emoji="🦊">🦊</button>
+            <button type="button" class="emoji-btn" data-emoji="🐶">🐶</button>
+            <button type="button" class="emoji-btn" data-emoji="🐨">🐨</button>
+            <button type="button" class="emoji-btn" data-emoji="🦁">🦁</button>
+            <button type="button" class="emoji-btn" data-emoji="🐸">🐸</button>
+            <button type="button" class="emoji-btn" data-emoji="🐧">🐧</button>
+            <button type="button" class="emoji-btn" data-emoji="🧸">🧸</button>
+            <button type="button" class="emoji-btn" data-emoji="🌙">🌙</button>
+            <button type="button" class="emoji-btn" data-emoji="⭐">⭐</button>
+            <button type="button" class="emoji-btn" data-emoji="💜">💜</button>
+            <button type="button" class="emoji-btn" data-emoji="💙">💙</button>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="cancelProfileModalBtn">ยกเลิก</button>
+          <button type="submit" class="btn-primary">บันทึกโปรไฟล์</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" hidden></div>
+
+  <!-- Firebase Compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <!-- App Modules -->
+  <script src="js/config.js"></script>
+  <script src="js/sleep.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/chart.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
