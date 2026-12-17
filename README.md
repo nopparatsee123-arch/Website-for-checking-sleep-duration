@@ -1,29 +1,27 @@
 # SleepDuo — ระบบติดตามการนอนสำหรับ 2 คน
 
-## โครงสร้างออนไลน์
-- GitHub Pages: โฮสต์หน้าเว็บไซต์
-- Firebase Authentication (Email/Password): ให้แต่ละคนเข้าสู่ระบบด้วยบัญชีของตัวเอง
-- Firebase Realtime Database: ซิงค์ข้อมูลการนอนและโปรไฟล์แบบเรียลไทม์
+## รูปแบบการเข้าใช้งาน
+- ทั้งสองคนใช้รหัสวันครบรอบรหัสเดียวกันเพื่อเข้าสู่เว็บไซต์
+- หลังเข้าสู่ระบบ สามารถสลับโปรไฟล์ "ผม" และ "แมวอ้วง" เพื่อบันทึกข้อมูลให้คนที่เลือก
+- ข้อมูลซิงค์ร่วมกันผ่าน Firebase Realtime Database แบบเรียลไทม์
 
 ## ตั้งค่า Firebase
 
-1. สร้างโปรเจกต์ที่ https://console.firebase.google.com/
-2. เพิ่ม Web App แล้วคัดลอก Firebase configuration
-3. ที่ Authentication > Sign-in method เปิด Email/Password
-4. สร้างบัญชีผู้ใช้ 2 บัญชีที่ Authentication > Users (หนึ่งบัญชีต่อหนึ่งคน)
-5. คัดลอก UID ของแต่ละบัญชีจากหน้า Users
-6. ที่ Realtime Database สร้างฐานข้อมูล แล้วคัดลอก Database URL
-7. ใส่ค่า config ใน `js/config.js`:
-   - `FIREBASE_CONFIG`: ค่า config จาก Firebase Web App
-   - `AUTH_USERS.meUid`: UID ของบัญชีคนที่ 1
-   - `AUTH_USERS.partnerUid`: UID ของบัญชีคนที่ 2
-8. เปิด `database.rules.json` แล้วแทนที่ `REPLACE_WITH_PERSON_1_UID` และ `REPLACE_WITH_PERSON_2_UID` ด้วย UID จริง จากนั้นนำ rules ไปวางใน Realtime Database > Rules แล้วกด Publish
+1. สร้างโปรเจกต์ Firebase และ Web App แล้วตั้งค่าใน `js/config.js`
+2. สร้าง Realtime Database ใน Location ที่ต้องการ แล้วตรวจสอบ `databaseURL` ใน `js/config.js`
+3. ไปที่ Authentication > Sign-in method แล้วเปิด Email/Password
+4. ไปที่ Authentication > Users > Add user
+5. สร้างบัญชีกลางโดยใช้อีเมล `sleepduo-access@example.com` และตั้ง Password เป็นรหัสที่ทั้งสองคนตกลงใช้
+6. คัดลอก UID ของบัญชีกลางจากหน้า Users แล้วใส่ใน `js/config.js` ที่ `SHARED_AUTH.uid`
+7. เปิด `database.rules.json` แล้วแทน `REPLACE_WITH_SHARED_AUTH_UID` ด้วย UID เดียวกัน จากนั้นนำ Rules ไปวางใน Realtime Database > Rules แล้วกด Publish
 
-**สำคัญ:** ห้ามใช้ Rules แบบ public read/write หรือ `.read: true` / `.write: true` เพราะข้อมูลการนอนเป็นข้อมูลส่วนตัว Rules ที่ให้มาจำกัดการอ่านไว้เฉพาะสอง UID และให้แต่ละ UID เขียนได้เฉพาะข้อมูลของตัวเอง
+**ข้อควรทราบ:** ทั้งสองคนใช้บัญชี Firebase เดียวกัน จึงมีสิทธิ์อ่านและแก้ไขข้อมูลของทั้งสองโปรไฟล์ได้เหมือนกัน รหัสวันครบรอบอาจเดาได้ง่าย หากต้องการความปลอดภัยสูงขึ้นควรใช้รหัสที่ยาวและคาดเดายาก ไม่ควรใช้วันเดือนปีเกิดหรือข้อมูลสาธารณะ
+
+**ห้าม** ใช้ Rules แบบ public read/write หรือ `.read: true` / `.write: true` เพราะจะเปิดข้อมูลให้บุคคลทั่วไป
 
 ## Deploy ด้วย GitHub Pages
 
-1. Push หรือ merge โค้ดที่ตั้งค่าแล้วเข้า branch ที่จะเผยแพร่ (โดยทั่วไปคือ `main`)
+1. Merge โค้ด Branch ที่ตั้งค่าแล้วเข้า branch ที่จะเผยแพร่ (โดยทั่วไปคือ `main`)
 2. ไปที่ Repository > Settings > Pages
 3. เลือก Deploy from a branch
 4. เลือก branch `main` และ folder `/ (root)` แล้ว Save
@@ -31,13 +29,14 @@
 
 ## วิธีใช้งาน
 
-- คนที่ 1 เข้าสู่ระบบด้วยบัญชีของตัวเอง ระบบจะให้จัดการเฉพาะข้อมูล `me`
-- คนที่ 2 เข้าสู่ระบบด้วยบัญชีของตัวเอง ระบบจะให้จัดการเฉพาะข้อมูล `partner`
-- ทั้งสองบัญชีอ่านข้อมูลร่วมกันและเห็นการเปลี่ยนแปลงผ่าน Realtime Database
-- แต่ละคนแก้ไขโปรไฟล์ บันทึกเวลานอน และลบประวัติได้เฉพาะของตัวเอง
+- ทั้งสองคนเปิดเว็บไซต์และกรอกรหัสวันครบรอบเดียวกัน
+- เลือกโปรไฟล์ของตัวเองจากแถบ "เครื่องนี้ใครใช้"
+- สลับดูข้อมูลของอีกคนได้ และบันทึกข้อมูลย้อนหลังได้ทั้งสองโปรไฟล์
+- กดออกจากระบบเมื่อต้องการล็อกเว็บไซต์บนเครื่องนั้น
 
 ## หมายเหตุ
-- Firebase Web config ใช้ระบุโปรเจกต์ ไม่ใช่รหัสผ่าน แต่ UID และ Security Rules ต้องกำหนดให้ตรงกัน
-- อย่า commit รหัสผ่านของผู้ใช้หรือข้อมูลลับส่วนบุคคลลง GitHub
-- ก่อนใช้งานจริง ให้ทดสอบบัญชีทั้งสองและตรวจ Rules ด้วย Firebase Rules Simulator
+
+- Firebase Web config ใช้ระบุโปรเจกต์ ไม่ใช่รหัสผ่าน
+- ห้าม commit รหัสวันครบรอบหรือรหัสผ่านจริงลง GitHub
+- ก่อนใช้งานจริง ให้ทดสอบการเข้าสู่ระบบและ Firebase Rules
 - คะแนนการนอนเป็นคะแนนติดตามส่วนตัว ไม่ใช่การประเมินทางการแพทย์
