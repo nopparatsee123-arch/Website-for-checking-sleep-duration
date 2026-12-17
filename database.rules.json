@@ -1,0 +1,8 @@
+{
+  "rules": {
+    "sleepDuoData": {
+      ".read": "auth != null && (auth.uid === 'REPLACE_WITH_PERSON_1_UID' || auth.uid === 'REPLACE_WITH_PERSON_2_UID')",
+      ".write": "auth != null && (auth.uid === 'REPLACE_WITH_PERSON_1_UID' || auth.uid === 'REPLACE_WITH_PERSON_2_UID')"
+    }
+  }
+}
