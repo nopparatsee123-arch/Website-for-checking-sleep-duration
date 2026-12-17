@@ -1,30 +1,29 @@
 /**
  * config.js
  * ค่าตั้งต้นของแอป SleepDuo และ Firebase Realtime Database
- * ------------------------------------------------------------------
- * วิธีเปิดใช้งานซิงค์ออนไลน์ผ่าน Firebase:
- * 1. สร้างโปรเจกต์ใน https://console.firebase.google.com/
- * 2. เปิดใช้งาน Realtime Database และตั้ง Security Rules ให้จำกัดสิทธิ์ผู้ใช้ (ห้ามเปิด read/write สาธารณะ)
- * 3. เปิด Email/Password Authentication และสร้างบัญชีผู้ใช้สองบัญชี
- * 4. ใส่ Firebase Web config และ UID ของบัญชีทั้งสองด้านล่าง
- *    (ระบบออนไลน์จะไม่เปิด Dashboard หากยังตั้งค่าไม่ครบ)
+ *
+ * Firebase Web App: sleepduo-fcf50
+ * หมายเหตุ: ต้องเติม databaseURL และ UID ของบัญชีทั้งสองคนก่อนเปิดใช้งานออนไลน์
  */
 
 window.APP_CONFIG = {
   FIREBASE_CONFIG: {
-    apiKey: "",
-    authDomain: "",
+    apiKey: "AIzaSyBu4RCoY0zwJ6y_gm0pE27rwc8-nGnwAtY",
+    authDomain: "sleepduo-fcf50.firebaseapp.com",
     databaseURL: "",
-    projectId: "",
-    storageBucket: "",
-    messagingSenderId: "",
-    appId: ""
+    projectId: "sleepduo-fcf50",
+    storageBucket: "sleepduo-fcf50.firebasestorage.app",
+    messagingSenderId: "71710646584",
+    appId: "1:71710646584:web:32862432ef12e77ab2e1cd"
   },
 
   FIREBASE_ROOT_PATH: "sleepDuoData",
 
-  // ใส่ Firebase Auth UID ของบัญชีแต่ละคนหลังสร้างบัญชีใน Firebase Console
-  AUTH_USERS: { meUid: "", partnerUid: "" },
+  // เติม UID จาก Firebase Authentication > Users
+  AUTH_USERS: {
+    meUid: "",
+    partnerUid: ""
+  },
 
   SLEEP_TARGET_HOURS: 8,
 
