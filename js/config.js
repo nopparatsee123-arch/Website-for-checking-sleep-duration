@@ -20,10 +20,11 @@ window.APP_CONFIG = {
 
   FIREBASE_ROOT_PATH: "sleepDuoData",
 
-  // เติม UID จาก Firebase Authentication > Users
-  AUTH_USERS: {
-    meUid: "",
-    partnerUid: ""
+  // บัญชี Firebase Auth กลางสำหรับทั้งสองคน
+  // สร้างผู้ใช้ด้วยอีเมลนี้ใน Firebase Authentication และตั้งรหัสผ่านเป็นรหัสวันครบรอบ
+  SHARED_AUTH: {
+    email: "sleepduo-access@example.com",
+    uid: ""
   },
 
   SLEEP_TARGET_HOURS: 8,
