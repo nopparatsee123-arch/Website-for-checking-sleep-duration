@@ -5,8 +5,9 @@
  * วิธีเปิดใช้งานซิงค์ออนไลน์ผ่าน Firebase:
  * 1. สร้างโปรเจกต์ใน https://console.firebase.google.com/
  * 2. เปิดใช้งาน Realtime Database และตั้ง Security Rules ให้จำกัดสิทธิ์ผู้ใช้ (ห้ามเปิด read/write สาธารณะ)
- * 3. นำค่า firebaseConfig มาวางแทนค่าว่างด้านล่าง
- *    (หากยังไม่ได้ใส่ ระบบจะทำงานด้วย localStorage อัตโนมัติ)
+ * 3. เปิด Email/Password Authentication และสร้างบัญชีผู้ใช้สองบัญชี
+ * 4. ใส่ Firebase Web config และ UID ของบัญชีทั้งสองด้านล่าง
+ *    (ระบบออนไลน์จะไม่เปิด Dashboard หากยังตั้งค่าไม่ครบ)
  */
 
 window.APP_CONFIG = {
