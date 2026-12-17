@@ -209,9 +209,13 @@ window.SleepStorage = (function () {
       const rootPath = window.APP_CONFIG.FIREBASE_ROOT_PATH;
       return db.ref(`${rootPath}/${userId}`).set(currentData[userId]);
     } else {
-      writeLocalData(currentData);
-      notifyChange();
-      return Promise.resolve();
+      try {
+        writeLocalData(currentData);
+        notifyChange();
+        return Promise.resolve();
+      } catch (error) {
+        return Promise.reject(error);
+      }
     }
   }
 
@@ -228,9 +232,13 @@ window.SleepStorage = (function () {
       const rootPath = window.APP_CONFIG.FIREBASE_ROOT_PATH;
       return db.ref(`${rootPath}/profiles/${target}`).set(merged);
     } else {
-      writeLocalData(currentData);
-      notifyChange();
-      return Promise.resolve();
+      try {
+        writeLocalData(currentData);
+        notifyChange();
+        return Promise.resolve();
+      } catch (error) {
+        return Promise.reject(error);
+      }
     }
   }
 
