@@ -1,32 +1,20 @@
-/* Two-person Firebase Authentication gate. Accounts are created in Firebase Console. */
+/* Shared anniversary-code gate for the two-person SleepDuo space.
+ * The code is verified by Firebase Authentication; it is never stored in this file.
+ */
 (function () {
-  const cfg = window.APP_CONFIG;
+  const cfg = window.APP_CONFIG || {};
+  const shared = cfg.SHARED_AUTH || {};
   const gate = document.getElementById("authGate");
   const app = document.getElementById("appRoot");
   const form = document.getElementById("loginForm");
-  const email = document.getElementById("loginEmail");
   const password = document.getElementById("loginPassword");
   const errorEl = document.getElementById("loginError");
   const logout = document.getElementById("logoutBtn");
   let auth = null;
-  let role = null;
 
   function showError(message) {
     errorEl.textContent = message;
     errorEl.hidden = false;
-  }
-
-  function configured() {
-    const f = cfg.FIREBASE_CONFIG || {};
-    return Boolean(f.apiKey && f.authDomain && f.databaseURL && f.projectId &&
-      cfg.AUTH_USERS && cfg.AUTH_USERS.meUid && cfg.AUTH_USERS.partnerUid);
-  }
-
-  function resolveRole(user) {
-    if (!user) return null;
-    if (user.uid === cfg.AUTH_USERS.meUid) return "me";
-    if (user.uid === cfg.AUTH_USERS.partnerUid) return "partner";
-    return null;
   }
 
   function showLogin(message) {
@@ -36,9 +24,20 @@
     if (message) showError(message);
   }
 
+  function configured() {
+    const f = cfg.FIREBASE_CONFIG || {};
+    return Boolean(
+      f.apiKey && f.authDomain && f.databaseURL && f.projectId &&
+      shared.email && shared.uid
+    );
+  }
+
   if (!configured() || !window.firebase || !firebase.auth) {
-    showLogin("ยังตั้งค่า Firebase ไม่ครบ กรุณาตั้งค่า Firebase Config และ UID ของบัญชีทั้งสองคนก่อน");
-    form.addEventListener("submit", e => { e.preventDefault(); showError("ยังไม่สามารถเข้าสู่ระบบได้ เพราะยังไม่ได้ตั้งค่า Firebase"); });
+    showLogin("ยังตั้งค่า Firebase ไม่ครบ กรุณาสร้างบัญชีรหัสร่วมใน Authentication และใส่ UID ใน js/config.js ก่อน");
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      showError("ระบบยังไม่พร้อมใช้งาน กรุณาตั้งค่า Firebase ให้ครบก่อน");
+    });
     return;
   }
 
@@ -50,15 +49,16 @@
     return;
   }
 
-  form.addEventListener("submit", async e => {
-    e.preventDefault();
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
     errorEl.hidden = true;
     const submit = form.querySelector('button[type="submit"]');
     submit.disabled = true;
     try {
-      await auth.signInWithEmailAndPassword(email.value.trim(), password.value);
+      await auth.signInWithEmailAndPassword(shared.email, password.value);
+      password.value = "";
     } catch (error) {
-      showError("เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบอีเมลและรหัสผ่าน");
+      showError("รหัสไม่ถูกต้อง หรือยังไม่ได้สร้างบัญชีรหัสร่วมใน Firebase");
     } finally {
       submit.disabled = false;
     }
@@ -67,21 +67,22 @@
   logout.addEventListener("click", () => auth.signOut());
 
   auth.onAuthStateChanged(user => {
-    role = resolveRole(user);
     if (!user) {
       window.SleepDuoRole = null;
       showLogin();
       return;
     }
-    if (!role) {
+    if (user.uid !== shared.uid) {
       auth.signOut();
-      showLogin("บัญชีนี้ไม่ได้รับอนุญาตให้เข้าถึงพื้นที่ SleepDuo");
+      showLogin("บัญชีนี้ไม่ได้รับอนุญาตให้เข้าถึง SleepDuo");
       return;
     }
-    window.SleepDuoRole = role;
+    window.SleepDuoRole = "shared";
     gate.hidden = true;
     app.hidden = false;
     logout.hidden = false;
-    window.dispatchEvent(new CustomEvent("sleepduo:ready", { detail: { role } }));
+    window.dispatchEvent(new CustomEvent("sleepduo:ready", {
+      detail: { role: "shared" }
+    }));
   });
 })();
