@@ -177,6 +177,11 @@ window.SleepStorage = (function () {
     });
   }
 
+  function canEdit(userId) {
+    return window.SleepDuoRole === "shared" ||
+      (window.SleepDuoRole === userId && (userId === "me" || userId === "partner"));
+  }
+
   function getDeviceUser() {
     if (window.SleepDuoRole === "me" || window.SleepDuoRole === "partner") return window.SleepDuoRole;
     const key = window.APP_CONFIG.STORAGE_KEYS.DEVICE_USER;
@@ -222,7 +227,7 @@ window.SleepStorage = (function () {
   }
 
   function updateProfile(userId, profilePatch) {
-    if (!window.SleepDuoRole || userId !== window.SleepDuoRole) return Promise.reject(new Error("คุณแก้ไขได้เฉพาะโปรไฟล์ของบัญชีตัวเอง"));
+    if (!canEdit(userId)) return Promise.reject(new Error("คุณแก้ไขได้เฉพาะโปรไฟล์ของบัญชีตัวเอง"));
     const defaults = getDefaultProfiles();
     const target = userId === "partner" ? "partner" : "me";
     const merged = normalizeProfile(
@@ -246,7 +251,7 @@ window.SleepStorage = (function () {
   }
 
   function startSleep(userId, startMs = Date.now()) {
-    if (!window.SleepDuoRole || userId !== window.SleepDuoRole) return Promise.reject(new Error("บัญชีนี้ไม่มีสิทธิ์แก้ไขข้อมูลของอีกคน"));
+    if (!canEdit(userId)) return Promise.reject(new Error("บัญชีนี้ไม่มีสิทธิ์แก้ไขข้อมูลของอีกคน"));
     if (userId !== "me" && userId !== "partner") return Promise.reject(new Error("ไม่พบผู้ใช้"));
     if (currentData[userId].isSleeping) return Promise.reject(new Error("กำลังบันทึกการนอนอยู่แล้ว"));
     if (!Number.isFinite(Number(startMs)) || Number(startMs) <= 0) return Promise.reject(new Error("เวลาไม่ถูกต้อง"));
@@ -257,7 +262,7 @@ window.SleepStorage = (function () {
   }
 
   function wakeUp(userId, endMs = Date.now()) {
-    if (!window.SleepDuoRole || userId !== window.SleepDuoRole) return Promise.reject(new Error("บัญชีนี้ไม่มีสิทธิ์แก้ไขข้อมูลของอีกคน"));
+    if (!canEdit(userId)) return Promise.reject(new Error("บัญชีนี้ไม่มีสิทธิ์แก้ไขข้อมูลของอีกคน"));
     if (userId !== "me" && userId !== "partner") return Promise.reject(new Error("ไม่พบผู้ใช้"));
     const node = normalizeUserNode(currentData[userId]);
     if (!node.isSleeping || !node.sleepStart) return Promise.reject(new Error("ยังไม่มีเวลาเข้านอนที่กำลังบันทึก"));
@@ -287,7 +292,7 @@ window.SleepStorage = (function () {
   }
 
   function addManualLog(userId, bedMs, wakeMs) {
-    if (!window.SleepDuoRole || userId !== window.SleepDuoRole) return Promise.reject(new Error("บันทึกย้อนหลังได้เฉพาะบัญชีของตัวเอง"));
+    if (!canEdit(userId)) return Promise.reject(new Error("บันทึกย้อนหลังได้เฉพาะบัญชีของตัวเอง"));
     if (userId !== "me" && userId !== "partner") return Promise.reject(new Error("ไม่พบผู้ใช้"));
     if (!Number.isFinite(Number(bedMs)) || !Number.isFinite(Number(wakeMs)) ||
         Number(wakeMs) <= Number(bedMs) || Number(wakeMs) - Number(bedMs) > 86400000) {
@@ -312,7 +317,7 @@ window.SleepStorage = (function () {
   }
 
   function deleteLog(userId, logId) {
-    if (!window.SleepDuoRole || userId !== window.SleepDuoRole) return Promise.reject(new Error("ลบได้เฉพาะประวัติของบัญชีตัวเอง"));
+    if (!canEdit(userId)) return Promise.reject(new Error("ลบได้เฉพาะประวัติของบัญชีตัวเอง"));
     if (userId !== "me" && userId !== "partner") return Promise.reject(new Error("ไม่พบผู้ใช้"));
     const node = normalizeUserNode(currentData[userId]);
     node.logs = node.logs.filter((item) => item.id !== logId);
