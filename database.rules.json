@@ -1,24 +1,8 @@
 {
   "rules": {
     "sleepDuoData": {
-      ".read": "auth != null && (auth.uid === 'REPLACE_WITH_PERSON_1_UID' || auth.uid === 'REPLACE_WITH_PERSON_2_UID')",
-      ".write": false,
-      "me": {
-        ".write": "auth != null && auth.uid === 'REPLACE_WITH_PERSON_1_UID'"
-      },
-      "partner": {
-        ".write": "auth != null && auth.uid === 'REPLACE_WITH_PERSON_2_UID'"
-      },
-      "profiles": {
-        ".read": "auth != null && (auth.uid === 'REPLACE_WITH_PERSON_1_UID' || auth.uid === 'REPLACE_WITH_PERSON_2_UID')",
-        ".write": false,
-        "me": {
-          ".write": "auth != null && auth.uid === 'REPLACE_WITH_PERSON_1_UID'"
-        },
-        "partner": {
-          ".write": "auth != null && auth.uid === 'REPLACE_WITH_PERSON_2_UID'"
-        }
-      }
+      ".read": "auth != null && auth.uid === 'REPLACE_WITH_SHARED_AUTH_UID'",
+      ".write": "auth != null && auth.uid === 'REPLACE_WITH_SHARED_AUTH_UID'"
     }
   }
 }
