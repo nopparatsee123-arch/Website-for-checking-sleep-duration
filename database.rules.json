@@ -1,0 +1,8 @@
+{
+  "rules": {
+    "sleepDuoData": {
+      ".read": "auth != null && auth.uid === 'REPLACE_WITH_SHARED_AUTH_UID'",
+      ".write": "auth != null && auth.uid === 'REPLACE_WITH_SHARED_AUTH_UID'"
+    }
+  }
+}

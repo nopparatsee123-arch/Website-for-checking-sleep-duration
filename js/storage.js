@@ -37,10 +37,35 @@ window.SleepStorage = (function () {
 
   function normalizeProfile(raw, fallback) {
     if (!raw || typeof raw !== "object") return { ...fallback };
+    const name = typeof raw.name === "string" ? raw.name.trim().slice(0, 20) : "";
+    const emoji = typeof raw.emoji === "string" ? raw.emoji.trim().slice(0, 16) : "";
+    const avatar = typeof raw.avatarUrl === "string" ? raw.avatarUrl : "";
+    const safeAvatar = /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(avatar) ||
+      /^https:\/\/[a-z0-9.-]+(?::\d+)?\/[\w./%?&=#-]*$/i.test(avatar);
     return {
-      name: (raw.name && String(raw.name).trim()) || fallback.name,
-      emoji: (raw.emoji && String(raw.emoji).trim()) || fallback.emoji,
-      avatarUrl: raw.avatarUrl ? String(raw.avatarUrl) : ""
+      name: name || fallback.name,
+      emoji: emoji || fallback.emoji,
+      avatarUrl: safeAvatar && avatar.length <= 700000 ? avatar : ""
+    };
+  }
+
+  function normalizeLog(log) {
+    if (!log || typeof log !== "object") return null;
+    const bedTime = Number(log.bedTime);
+    const wakeTime = Number(log.wakeTime);
+    const durationMinutes = Number(log.durationMinutes);
+    if (!Number.isFinite(bedTime) || !Number.isFinite(wakeTime) ||
+        wakeTime <= bedTime || !Number.isFinite(durationMinutes) ||
+        durationMinutes <= 0 || durationMinutes > 1440 ||
+        Math.abs((wakeTime - bedTime) / 60000 - durationMinutes) > 2) return null;
+    const score = Number(log.score);
+    const tiers = ["low", "fair", "good", "excellent"];
+    return {
+      id: typeof log.id === "string" ? log.id.slice(0, 100) : "",
+      bedTime, wakeTime, durationMinutes,
+      score: Number.isFinite(score) ? Math.max(1, Math.min(100, Math.round(score))) : 0,
+      scoreLabel: typeof log.scoreLabel === "string" ? log.scoreLabel.slice(0, 30) : "ยังไม่มีคะแนน",
+      scoreTier: tiers.includes(log.scoreTier) ? log.scoreTier : "good"
     };
   }
 
@@ -50,15 +75,15 @@ window.SleepStorage = (function () {
     }
     let logsArray = [];
     if (Array.isArray(node.logs)) {
-      logsArray = node.logs.filter(Boolean);
+      logsArray = node.logs.map(normalizeLog).filter(Boolean);
     } else if (node.logs && typeof node.logs === "object") {
-      logsArray = Object.values(node.logs).filter(Boolean);
+      logsArray = Object.values(node.logs).map(normalizeLog).filter(Boolean);
     }
-    logsArray.sort((a, b) => (b.wakeTime || 0) - (a.wakeTime || 0));
+    logsArray.sort((a, b) => b.wakeTime - a.wakeTime);
 
     return {
-      isSleeping: Boolean(node.isSleeping),
-      sleepStart: node.sleepStart ? Number(node.sleepStart) : null,
+      isSleeping: Boolean(node.isSleeping) && Number.isFinite(Number(node.sleepStart)) && Number(node.sleepStart) > 0,
+      sleepStart: Number.isFinite(Number(node.sleepStart)) && Number(node.sleepStart) > 0 ? Number(node.sleepStart) : null,
       logs: logsArray
     };
   }
@@ -95,8 +120,10 @@ window.SleepStorage = (function () {
     try {
       const key = window.APP_CONFIG.STORAGE_KEYS.LOCAL_DATA;
       localStorage.setItem(key, JSON.stringify(data));
+      return true;
     } catch (e) {
-      console.warn("ไม่สามารถบันทึก localStorage ได้:", e);
+      console.error("ไม่สามารถบันทึก localStorage ได้:", e);
+      throw new Error("พื้นที่จัดเก็บเต็มหรือเบราว์เซอร์ไม่อนุญาตให้บันทึกข้อมูล");
     }
   }
 
@@ -150,15 +177,27 @@ window.SleepStorage = (function () {
     });
   }
 
+  function canEdit(userId) {
+    return window.SleepDuoRole === "shared" ||
+      (window.SleepDuoRole === userId && (userId === "me" || userId === "partner"));
+  }
+
   function getDeviceUser() {
+    if (window.SleepDuoRole === "me" || window.SleepDuoRole === "partner") return window.SleepDuoRole;
     const key = window.APP_CONFIG.STORAGE_KEYS.DEVICE_USER;
-    const saved = localStorage.getItem(key);
-    return saved === "partner" ? "partner" : "me";
+    try {
+      const saved = localStorage.getItem(key);
+      return saved === "partner" ? "partner" : "me";
+    } catch (_) {
+      return "me";
+    }
   }
 
   function setDeviceUser(userId) {
+    if (window.SleepDuoRole === "me" || window.SleepDuoRole === "partner") return window.SleepDuoRole;
     const valid = userId === "partner" ? "partner" : "me";
-    localStorage.setItem(window.APP_CONFIG.STORAGE_KEYS.DEVICE_USER, valid);
+    try { localStorage.setItem(window.APP_CONFIG.STORAGE_KEYS.DEVICE_USER, valid); }
+    catch (error) { console.warn("บันทึกผู้ใช้ของเครื่องนี้ไม่ได้:", error); }
     return valid;
   }
 
@@ -177,13 +216,18 @@ window.SleepStorage = (function () {
       const rootPath = window.APP_CONFIG.FIREBASE_ROOT_PATH;
       return db.ref(`${rootPath}/${userId}`).set(currentData[userId]);
     } else {
-      writeLocalData(currentData);
-      notifyChange();
-      return Promise.resolve();
+      try {
+        writeLocalData(currentData);
+        notifyChange();
+        return Promise.resolve();
+      } catch (error) {
+        return Promise.reject(error);
+      }
     }
   }
 
   function updateProfile(userId, profilePatch) {
+    if (!canEdit(userId)) return Promise.reject(new Error("คุณแก้ไขได้เฉพาะโปรไฟล์ของบัญชีตัวเอง"));
     const defaults = getDefaultProfiles();
     const target = userId === "partner" ? "partner" : "me";
     const merged = normalizeProfile(
@@ -196,13 +240,21 @@ window.SleepStorage = (function () {
       const rootPath = window.APP_CONFIG.FIREBASE_ROOT_PATH;
       return db.ref(`${rootPath}/profiles/${target}`).set(merged);
     } else {
-      writeLocalData(currentData);
-      notifyChange();
-      return Promise.resolve();
+      try {
+        writeLocalData(currentData);
+        notifyChange();
+        return Promise.resolve();
+      } catch (error) {
+        return Promise.reject(error);
+      }
     }
   }
 
   function startSleep(userId, startMs = Date.now()) {
+    if (!canEdit(userId)) return Promise.reject(new Error("บัญชีนี้ไม่มีสิทธิ์แก้ไขข้อมูลของอีกคน"));
+    if (userId !== "me" && userId !== "partner") return Promise.reject(new Error("ไม่พบผู้ใช้"));
+    if (currentData[userId].isSleeping) return Promise.reject(new Error("กำลังบันทึกการนอนอยู่แล้ว"));
+    if (!Number.isFinite(Number(startMs)) || Number(startMs) <= 0) return Promise.reject(new Error("เวลาไม่ถูกต้อง"));
     const node = normalizeUserNode(currentData[userId]);
     node.isSleeping = true;
     node.sleepStart = startMs;
@@ -210,11 +262,16 @@ window.SleepStorage = (function () {
   }
 
   function wakeUp(userId, endMs = Date.now()) {
+    if (!canEdit(userId)) return Promise.reject(new Error("บัญชีนี้ไม่มีสิทธิ์แก้ไขข้อมูลของอีกคน"));
+    if (userId !== "me" && userId !== "partner") return Promise.reject(new Error("ไม่พบผู้ใช้"));
     const node = normalizeUserNode(currentData[userId]);
-    const startMs = node.sleepStart || endMs - 60 * 60 * 1000;
+    if (!node.isSleeping || !node.sleepStart) return Promise.reject(new Error("ยังไม่มีเวลาเข้านอนที่กำลังบันทึก"));
+    if (!Number.isFinite(Number(endMs)) || Number(endMs) <= 0) return Promise.reject(new Error("เวลาตื่นไม่ถูกต้อง"));
+    const startMs = node.sleepStart;
     const safeEnd = endMs > startMs ? endMs : startMs + 60 * 1000;
 
     const durationMinutes = window.SleepCalc.calculateDurationMinutes(startMs, safeEnd);
+    if (durationMinutes <= 0 || durationMinutes > 1440) return Promise.reject(new Error("ระยะเวลานอนไม่ถูกต้อง"));
     const scoreInfo = window.SleepCalc.calculateSleepScore(durationMinutes, startMs);
 
     const newLog = {
@@ -235,6 +292,12 @@ window.SleepStorage = (function () {
   }
 
   function addManualLog(userId, bedMs, wakeMs) {
+    if (!canEdit(userId)) return Promise.reject(new Error("บันทึกย้อนหลังได้เฉพาะบัญชีของตัวเอง"));
+    if (userId !== "me" && userId !== "partner") return Promise.reject(new Error("ไม่พบผู้ใช้"));
+    if (!Number.isFinite(Number(bedMs)) || !Number.isFinite(Number(wakeMs)) ||
+        Number(wakeMs) <= Number(bedMs) || Number(wakeMs) - Number(bedMs) > 86400000) {
+      return Promise.reject(new Error("ช่วงเวลานอนไม่ถูกต้อง"));
+    }
     const node = normalizeUserNode(currentData[userId]);
     const durationMinutes = window.SleepCalc.calculateDurationMinutes(bedMs, wakeMs);
     const scoreInfo = window.SleepCalc.calculateSleepScore(durationMinutes, bedMs);
@@ -254,6 +317,8 @@ window.SleepStorage = (function () {
   }
 
   function deleteLog(userId, logId) {
+    if (!canEdit(userId)) return Promise.reject(new Error("ลบได้เฉพาะประวัติของบัญชีตัวเอง"));
+    if (userId !== "me" && userId !== "partner") return Promise.reject(new Error("ไม่พบผู้ใช้"));
     const node = normalizeUserNode(currentData[userId]);
     node.logs = node.logs.filter((item) => item.id !== logId);
     return persistUserNode(userId, node);

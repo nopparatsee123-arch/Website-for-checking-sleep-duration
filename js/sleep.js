@@ -21,12 +21,15 @@ window.SleepCalc = (function () {
   const THAI_DAYS_SHORT = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
 
   function calculateDurationMinutes(startMs, endMs) {
-    if (!startMs || !endMs || endMs <= startMs) return 0;
-    return Math.round((endMs - startMs) / 60000);
+    const start = Number(startMs);
+    const end = Number(endMs);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start <= 0 || end <= start) return 0;
+    return Math.round((end - start) / 60000);
   }
 
   function formatDurationThai(totalMinutes) {
-    const mins = Math.max(0, Math.round(totalMinutes));
+    const value = Number(totalMinutes);
+    const mins = Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
     const h = Math.floor(mins / 60);
     const m = mins % 60;
     if (h === 0) return `${m} นาที`;
@@ -35,11 +38,13 @@ window.SleepCalc = (function () {
   }
 
   function formatHoursDecimal(totalMinutes) {
-    return (Math.max(0, totalMinutes) / 60).toFixed(2);
+    const minutes = Number(totalMinutes);
+    return (Number.isFinite(minutes) ? Math.max(0, minutes) / 60 : 0).toFixed(2);
   }
 
   function calculateSleepScore(durationMinutes, bedTimestampMs) {
-    const hours = durationMinutes / 60;
+    const safeMinutes = Number.isFinite(Number(durationMinutes)) ? Math.max(0, Number(durationMinutes)) : 0;
+    const hours = safeMinutes / 60;
     const target = (window.APP_CONFIG && window.APP_CONFIG.SLEEP_TARGET_HOURS) || 8;
 
     // คะแนนจากระยะเวลานอน (เต็ม 75 คะแนน)
@@ -50,8 +55,8 @@ window.SleepCalc = (function () {
 
     // โบนัสเวลาเข้านอน (เต็ม 25 คะแนน ถ้าเข้าช่วง 21:00 - 00:30)
     let bedBonus = 15;
-    if (bedTimestampMs) {
-      const d = new Date(bedTimestampMs);
+    if (Number.isFinite(Number(bedTimestampMs)) && Number(bedTimestampMs) > 0) {
+      const d = new Date(Number(bedTimestampMs));
       const hour = d.getHours() + d.getMinutes() / 60;
       if (hour >= 21 || hour <= 0.5) {
         bedBonus = 25;
@@ -81,48 +86,29 @@ window.SleepCalc = (function () {
   }
 
   function computeKPIs(logs, targetHours = 8) {
-    if (!Array.isArray(logs) || logs.length === 0) {
-      return {
-        latestHours: 0,
-        avg7Hours: 0,
-        avgScore: null,
-        goalPercent: 0,
-        goalCount: 0,
-        totalCount: 0
-      };
+    const validLogs = (Array.isArray(logs) ? logs : [])
+      .filter((log) => log && Number.isFinite(Number(log.wakeTime)) &&
+        Number.isFinite(Number(log.durationMinutes)) && Number(log.durationMinutes) > 0)
+      .sort((a, b) => Number(b.wakeTime) - Number(a.wakeTime));
+    if (validLogs.length === 0) {
+      return { latestHours: 0, avg7Hours: 0, avgScore: null, goalPercent: 0, goalCount: 0, totalCount: 0 };
     }
 
-    const sorted = [...logs].sort((a, b) => b.wakeTime - a.wakeTime);
-    const latest = sorted[0];
-    const latestHours = latest.durationMinutes / 60;
+    const latestHours = Number(validLogs[0].durationMinutes) / 60;
+    const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const recent7 = validLogs.filter((log) => Number(log.wakeTime) >= cutoff);
+    const avg7Hours = recent7.length
+      ? recent7.reduce((sum, log) => sum + Number(log.durationMinutes) / 60, 0) / recent7.length
+      : 0;
+    const scored = recent7.filter((log) => Number.isFinite(Number(log.score)));
+    const avgScore = scored.length
+      ? Math.round(scored.reduce((sum, log) => sum + Number(log.score), 0) / scored.length)
+      : null;
+    const safeTarget = Number.isFinite(Number(targetHours)) && Number(targetHours) > 0 ? Number(targetHours) : 8;
+    const goalCount = validLogs.filter((log) => Number(log.durationMinutes) >= safeTarget * 60).length;
+    const goalPercent = Math.round((goalCount / validLogs.length) * 100);
 
-    const now = Date.now();
-    const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
-    const recent7 = sorted.filter((l) => l.wakeTime >= sevenDaysAgo);
-    const sampleForAvg = recent7.length > 0 ? recent7 : sorted.slice(0, 7);
-
-    const avg7Hours =
-      sampleForAvg.reduce((sum, l) => sum + l.durationMinutes / 60, 0) /
-      sampleForAvg.length;
-
-    const avgScore = Math.round(
-      sampleForAvg.reduce((sum, l) => sum + (l.score || 0), 0) /
-        sampleForAvg.length
-    );
-
-    const goalCount = sorted.filter(
-      (l) => l.durationMinutes >= targetHours * 60
-    ).length;
-    const goalPercent = Math.round((goalCount / sorted.length) * 100);
-
-    return {
-      latestHours,
-      avg7Hours,
-      avgScore,
-      goalPercent,
-      goalCount,
-      totalCount: sorted.length
-    };
+    return { latestHours, avg7Hours, avgScore, goalPercent, goalCount, totalCount: validLogs.length };
   }
 
   function getStartOfWeekSunday(refDate) {
@@ -145,13 +131,13 @@ window.SleepCalc = (function () {
       const startMs = dayStart.getTime();
       const endMs = dayEnd.getTime();
 
-      const meHours = (meLogs || [])
-        .filter((l) => l.wakeTime >= startMs && l.wakeTime < endMs)
-        .reduce((sum, l) => sum + l.durationMinutes / 60, 0);
-
-      const partnerHours = (partnerLogs || [])
-        .filter((l) => l.wakeTime >= startMs && l.wakeTime < endMs)
-        .reduce((sum, l) => sum + l.durationMinutes / 60, 0);
+      const sumForDay = (logs) => (Array.isArray(logs) ? logs : [])
+        .filter((log) => log && Number.isFinite(Number(log.wakeTime)) &&
+          Number(log.wakeTime) >= startMs && Number(log.wakeTime) < endMs &&
+          Number.isFinite(Number(log.durationMinutes)) && Number(log.durationMinutes) > 0)
+        .reduce((sum, log) => sum + Number(log.durationMinutes) / 60, 0);
+      const meHours = sumForDay(meLogs);
+      const partnerHours = sumForDay(partnerLogs);
 
       days.push({
         label: THAI_DAYS_SHORT[i],
@@ -169,6 +155,7 @@ window.SleepCalc = (function () {
 
   function formatThaiDateFull(dateInput) {
     const d = new Date(dateInput);
+    if (!Number.isFinite(d.getTime())) return "วันที่ไม่ถูกต้อง";
     const dayName = THAI_DAYS_FULL[d.getDay()];
     const day = d.getDate();
     const month = THAI_MONTHS_FULL[d.getMonth()];
@@ -178,6 +165,7 @@ window.SleepCalc = (function () {
 
   function formatThaiShortDate(dateInput) {
     const d = new Date(dateInput);
+    if (!Number.isFinite(d.getTime())) return "วันที่ไม่ถูกต้อง";
     const day = d.getDate();
     const month = THAI_MONTHS_SHORT[d.getMonth()];
     const yearBE = d.getFullYear() + 543;
@@ -186,6 +174,7 @@ window.SleepCalc = (function () {
 
   function formatTimeHHMM(dateInput) {
     const d = new Date(dateInput);
+    if (!Number.isFinite(d.getTime())) return "--:--";
     const hh = String(d.getHours()).padStart(2, "0");
     const mm = String(d.getMinutes()).padStart(2, "0");
     return `${hh}:${mm}`;

@@ -1337,3 +1337,36 @@ body::before {
     display: none;
   }
 }
+
+
+/* Authentication gate */
+.auth-gate {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #080d1b;
+  color: #f4f6ff;
+  font-family: "Inter", "Noto Sans Thai", sans-serif;
+}
+.auth-gate[hidden], #appRoot[hidden] { display: none !important; }
+.auth-card {
+  width: min(100%, 390px);
+  display: grid;
+  gap: 13px;
+  padding: 30px;
+  border: 1px solid rgba(148, 163, 184, .2);
+  border-radius: 20px;
+  background: #111a30;
+  box-shadow: 0 20px 60px rgba(0,0,0,.35);
+}
+.auth-card .brand-icon { font-size: 28px; }
+.auth-card h1 { margin: 0; font-size: 22px; }
+.auth-card p { margin: 0 0 8px; color: #aab5d1; font-size: 13px; line-height: 1.6; }
+.auth-card label { font-size: 13px; color: #dbe4ff; }
+.auth-card input {
+  width: 100%; box-sizing: border-box; padding: 12px 13px;
+  color: #f8fafc; background: #0b1224; border: 1px solid #34415f;
+  border-radius: 10px; font: inherit;
+}
+.auth-card button { width: 100%; min-height: 42px; }

@@ -1,26 +1,31 @@
 /**
  * config.js
  * ค่าตั้งต้นของแอป SleepDuo และ Firebase Realtime Database
- * ------------------------------------------------------------------
- * วิธีเปิดใช้งานซิงค์ออนไลน์ผ่าน Firebase:
- * 1. สร้างโปรเจกต์ใน https://console.firebase.google.com/
- * 2. เปิดใช้งาน Realtime Database (ตั้ง Rules ให้ read/write ได้สำหรับแอปส่วนตัว)
- * 3. นำค่า firebaseConfig มาวางแทนค่าว่างด้านล่าง
- *    (หากยังไม่ได้ใส่ ระบบจะทำงานด้วย localStorage อัตโนมัติ)
+ *
+ * Firebase Web App: sleepduo-fcf50
+ * Database location: Singapore (asia-southeast1)
+ * เติม UID ของบัญชีทั้งสองคนก่อนเปิดใช้งานระบบออนไลน์
  */
 
 window.APP_CONFIG = {
   FIREBASE_CONFIG: {
-    apiKey: "",
-    authDomain: "",
-    databaseURL: "",
-    projectId: "",
-    storageBucket: "",
-    messagingSenderId: "",
-    appId: ""
+    apiKey: "AIzaSyBu4RCoY0zwJ6y_gm0pE27rwc8-nGnwAtY",
+    authDomain: "sleepduo-fcf50.firebaseapp.com",
+    databaseURL: "https://sleepduo-fcf50-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "sleepduo-fcf50",
+    storageBucket: "sleepduo-fcf50.firebasestorage.app",
+    messagingSenderId: "71710646584",
+    appId: "1:71710646584:web:32862432ef12e77ab2e1cd"
   },
 
   FIREBASE_ROOT_PATH: "sleepDuoData",
+
+  // บัญชี Firebase Auth กลางสำหรับทั้งสองคน
+  // สร้างผู้ใช้ด้วยอีเมลนี้ใน Firebase Authentication และตั้งรหัสผ่านเป็นรหัสวันครบรอบ
+  SHARED_AUTH: {
+    email: "sleepduo-access@example.com",
+    uid: ""
+  },
 
   SLEEP_TARGET_HOURS: 8,
 
