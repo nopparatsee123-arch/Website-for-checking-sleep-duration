@@ -29,10 +29,15 @@ window.SleepChart = (function () {
   function render(canvas, daysData, profiles) {
     if (!canvas) return;
     lastDays = daysData || [];
-    if (profiles) activeProfiles = profiles;
+    if (profiles) {
+      activeProfiles = {
+        me: { name: String(profiles.me?.name || "ผู้ใช้ 1").slice(0, 20), emoji: String(profiles.me?.emoji || "🙂").slice(0, 8) },
+        partner: { name: String(profiles.partner?.name || "ผู้ใช้ 2").slice(0, 20), emoji: String(profiles.partner?.emoji || "🙂").slice(0, 8) }
+      };
+    }
 
     const container = canvas.parentElement;
-    const width = container.clientWidth;
+    const width = Math.max(1, container.clientWidth);
     const height = container.clientHeight || 230;
     const dpr = window.devicePixelRatio || 1;
 
@@ -92,8 +97,10 @@ window.SleepChart = (function () {
       const meX = centerX - barGap / 2 - singleBarW;
       const partnerX = centerX + barGap / 2;
 
-      const meH = (Math.min(maxHours, day.meHours) / maxHours) * plotH;
-      const partnerH = (Math.min(maxHours, day.partnerHours) / maxHours) * plotH;
+      const meValue = Number.isFinite(Number(day.meHours)) ? Math.max(0, Number(day.meHours)) : 0;
+      const partnerValue = Number.isFinite(Number(day.partnerHours)) ? Math.max(0, Number(day.partnerHours)) : 0;
+      const meH = (Math.min(maxHours, meValue) / maxHours) * plotH;
+      const partnerH = (Math.min(maxHours, partnerValue) / maxHours) * plotH;
 
       if (meH > 0 || partnerH > 0) hasAnyValue = true;
 
@@ -143,12 +150,6 @@ window.SleepChart = (function () {
     }
   }
 
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
-  }
 
   function bindTooltip(canvas, tooltipEl) {
     if (!canvas || !tooltipEl) return;
@@ -165,14 +166,23 @@ window.SleepChart = (function () {
       }
 
       const { day } = hit;
-      const meName = escapeHtml(activeProfiles.me.name);
-      const partnerName = escapeHtml(activeProfiles.partner.name);
-
-      tooltipEl.innerHTML = `
-        <div style="font-weight:600;margin-bottom:4px;">วัน${day.label}</div>
-        <div>${activeProfiles.me.emoji} ${meName}: <strong>${day.meHours.toFixed(2)} ชม.</strong></div>
-        <div>${activeProfiles.partner.emoji} ${partnerName}: <strong>${day.partnerHours.toFixed(2)} ชม.</strong></div>
-      `;
+      const makeLine = (emoji, name, hours) => {
+        const line = document.createElement("div");
+        const strong = document.createElement("strong");
+        const value = Number.isFinite(Number(hours)) ? Number(hours) : 0;
+        line.textContent = `${emoji} ${name}: `;
+        strong.textContent = `${value.toFixed(2)} ชม.`;
+        line.appendChild(strong);
+        return line;
+      };
+      tooltipEl.replaceChildren();
+      const heading = document.createElement("div");
+      heading.textContent = `วัน${String(day.label || "").slice(0, 12)}`;
+      heading.style.fontWeight = "600";
+      heading.style.marginBottom = "4px";
+      tooltipEl.appendChild(heading);
+      tooltipEl.appendChild(makeLine(activeProfiles.me.emoji, activeProfiles.me.name, day.meHours));
+      tooltipEl.appendChild(makeLine(activeProfiles.partner.emoji, activeProfiles.partner.name, day.partnerHours));
       tooltipEl.hidden = false;
 
       const left = Math.min(rect.width - 155, Math.max(8, x + 10));
