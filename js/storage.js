@@ -40,8 +40,8 @@ window.SleepStorage = (function () {
     const name = typeof raw.name === "string" ? raw.name.trim().slice(0, 20) : "";
     const emoji = typeof raw.emoji === "string" ? raw.emoji.trim().slice(0, 16) : "";
     const avatar = typeof raw.avatarUrl === "string" ? raw.avatarUrl : "";
-    const safeAvatar = /^data:image\\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(avatar) ||
-      /^https:\\/\\/[a-z0-9.-]+(?::\\d+)?\\/[\\w./%?&=#-]*$/i.test(avatar);
+    const safeAvatar = /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=]+$/i.test(avatar) ||
+      /^https:\/\/[a-z0-9.-]+(?::\d+)?\/[\w./%?&=#-]*$/i.test(avatar);
     return {
       name: name || fallback.name,
       emoji: emoji || fallback.emoji,
