@@ -661,9 +661,20 @@
     }, 1000);
   }
 
-  bindEvents();
-  Storage.init(() => {
-    renderAll();
+  window.addEventListener("sleepduo:ready", (event) => {
+    deviceUser = event.detail.role;
+    activeViewUser = deviceUser;
+    // Each signed-in account can edit only its own records and profile.
+    els.deviceBtnMe.hidden = deviceUser !== "me";
+    els.deviceBtnPartner.hidden = deviceUser !== "partner";
+    els.deviceBtnMe.disabled = deviceUser !== "me";
+    els.deviceBtnPartner.disabled = deviceUser !== "partner";
+    els.profileTabMe.hidden = deviceUser !== "me";
+    els.profileTabPartner.hidden = deviceUser !== "partner";
+    els.manualUserSelect.value = deviceUser;
+    els.manualUserSelect.disabled = true;
+    bindEvents();
+    Storage.init(() => { renderAll(); });
+    startLiveTimer();
   });
-  startLiveTimer();
 })();
