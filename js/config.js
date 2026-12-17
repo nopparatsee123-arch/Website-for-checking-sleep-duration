@@ -22,6 +22,9 @@ window.APP_CONFIG = {
 
   FIREBASE_ROOT_PATH: "sleepDuoData",
 
+  // ใส่ Firebase Auth UID ของบัญชีแต่ละคนหลังสร้างบัญชีใน Firebase Console
+  AUTH_USERS: { meUid: "", partnerUid: "" },
+
   SLEEP_TARGET_HOURS: 8,
 
   STORAGE_KEYS: {
