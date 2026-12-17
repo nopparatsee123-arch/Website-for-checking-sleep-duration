@@ -28,7 +28,8 @@ window.SleepCalc = (function () {
   }
 
   function formatDurationThai(totalMinutes) {
-    const mins = Math.max(0, Math.round(totalMinutes));
+    const value = Number(totalMinutes);
+    const mins = Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
     const h = Math.floor(mins / 60);
     const m = mins % 60;
     if (h === 0) return `${m} นาที`;
