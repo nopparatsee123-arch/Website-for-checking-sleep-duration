@@ -3,14 +3,15 @@
  * ค่าตั้งต้นของแอป SleepDuo และ Firebase Realtime Database
  *
  * Firebase Web App: sleepduo-fcf50
- * หมายเหตุ: ต้องเติม databaseURL และ UID ของบัญชีทั้งสองคนก่อนเปิดใช้งานออนไลน์
+ * Database location: Singapore (asia-southeast1)
+ * เติม UID ของบัญชีทั้งสองคนก่อนเปิดใช้งานระบบออนไลน์
  */
 
 window.APP_CONFIG = {
   FIREBASE_CONFIG: {
     apiKey: "AIzaSyBu4RCoY0zwJ6y_gm0pE27rwc8-nGnwAtY",
     authDomain: "sleepduo-fcf50.firebaseapp.com",
-    databaseURL: "",
+    databaseURL: "https://sleepduo-fcf50-default-rtdb.asia-southeast1.firebasedatabase.app",
     projectId: "sleepduo-fcf50",
     storageBucket: "sleepduo-fcf50.firebasestorage.app",
     messagingSenderId: "71710646584",
