@@ -123,7 +123,7 @@
   function renderAvatarInto(containerEl, profile) {
     if (!containerEl || !profile) return;
     containerEl.replaceChildren();
-    if (profile.avatarUrl && /^(https:\\/\\/|data:image\\/(png|jpeg|webp|gif);base64,)/i.test(profile.avatarUrl)) {
+    if (profile.avatarUrl && /^(https:\/\/|data:image\/(png|jpeg|webp|gif);base64,)/i.test(profile.avatarUrl)) {
       const img = document.createElement("img");
       img.src = profile.avatarUrl;
       img.alt = String(profile.name || "รูปโปรไฟล์").slice(0, 30);
@@ -422,7 +422,7 @@
   }
 
   function updateProfilePreviewUI() {
-    if (draftAvatarUrl && /^(https:\\/\\/|data:image\\/(png|jpeg|webp|gif);base64,)/i.test(draftAvatarUrl)) {
+    if (draftAvatarUrl && /^(https:\/\/|data:image\/(png|jpeg|webp|gif);base64,)/i.test(draftAvatarUrl)) {
       const img = document.createElement("img");
       img.src = draftAvatarUrl;
       img.alt = "preview";
@@ -592,7 +592,7 @@
     els.profileImageInput.addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-      if (!/^image\\/(png|jpeg|webp)$/i.test(file.type) || file.size > 5 * 1024 * 1024) {
+      if (!/^image\/(png|jpeg|webp)$/i.test(file.type) || file.size > 5 * 1024 * 1024) {
         showToast("กรุณาเลือกภาพ PNG, JPG หรือ WebP ขนาดไม่เกิน 5 MB");
         els.profileImageInput.value = "";
         return;
