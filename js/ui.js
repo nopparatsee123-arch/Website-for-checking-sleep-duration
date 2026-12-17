@@ -122,11 +122,28 @@
 
   function renderAvatarInto(containerEl, profile) {
     if (!containerEl || !profile) return;
-    if (profile.avatarUrl) {
-      containerEl.innerHTML = `<img src="${profile.avatarUrl}" alt="${profile.name}" class="avatar-img" />`;
+    containerEl.replaceChildren();
+    if (profile.avatarUrl && /^(https:\\/\\/|data:image\\/(png|jpeg|webp|gif);base64,)/i.test(profile.avatarUrl)) {
+      const img = document.createElement("img");
+      img.src = profile.avatarUrl;
+      img.alt = String(profile.name || "รูปโปรไฟล์").slice(0, 30);
+      img.className = "avatar-img";
+      img.onerror = () => { containerEl.textContent = profile.emoji || "🙂"; };
+      containerEl.appendChild(img);
     } else {
-      containerEl.textContent = profile.emoji;
+      containerEl.textContent = profile.emoji || "🙂";
     }
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+  }
+
+  function handleActionError(error) {
+    console.error(error);
+    showToast(error && error.message ? error.message : "ดำเนินการไม่สำเร็จ กรุณาลองใหม่");
   }
 
   function renderTopBar(data) {
@@ -273,7 +290,7 @@
       els.historyGrid.innerHTML = `
         <div class="empty-state">
           <div class="empty-state-icon">🌙</div>
-          <div class="empty-state-title">ยังไม่มีประวัติการนอนของ${profile.name}</div>
+          <div class="empty-state-title">ยังไม่มีประวัติการนอนของ${escapeHtml(profile.name)}</div>
           <div class="empty-state-desc">กดปุ่ม "🌙 กดเพื่อเข้านอน" ด้านบน หรือกด "บันทึกเวลาย้อนหลัง" เพื่อเริ่มต้นบันทึก</div>
         </div>
       `;
@@ -286,13 +303,17 @@
         const bedStr = Calc.formatTimeHHMM(log.bedTime);
         const wakeStr = Calc.formatTimeHHMM(log.wakeTime);
         const durationStr = Calc.formatDurationThai(log.durationMinutes);
-        const tierClass = `score-${log.scoreTier || "good"}`;
+        const allowedTiers = ["low", "fair", "good", "excellent"];
+        const tierClass = `score-${allowedTiers.includes(log.scoreTier) ? log.scoreTier : "good"}`;
+        const safeId = escapeHtml(log.id);
+        const safeScore = Number.isFinite(Number(log.score)) ? Math.max(0, Math.min(100, Number(log.score))) : "--";
+        const safeLabel = escapeHtml(log.scoreLabel || "ยังไม่มีคะแนน");
 
         return `
           <article class="history-card">
             <div class="history-top">
               <span class="history-date">${dateStr}</span>
-              <span class="score-pill ${tierClass}">${log.score} - ${log.scoreLabel}</span>
+              <span class="score-pill ${tierClass}">${safeScore} - ${safeLabel}</span>
             </div>
             <div class="history-times">
               <div class="time-box">
@@ -312,7 +333,7 @@
             </div>
             <div class="history-bottom">
               <span class="history-duration">รวม <strong>${durationStr}</strong></span>
-              <button type="button" class="delete-log-btn" data-log-id="${log.id}" title="ลบรายการนี้">ลบ</button>
+              <button type="button" class="delete-log-btn" data-log-id="${safeId}" title="ลบรายการนี้">ลบ</button>
             </div>
           </article>
         `;
@@ -401,11 +422,17 @@
   }
 
   function updateProfilePreviewUI() {
-    if (draftAvatarUrl) {
-      els.profilePreviewAvatar.innerHTML = `<img src="${draftAvatarUrl}" alt="preview" class="avatar-img" />`;
+    if (draftAvatarUrl && /^(https:\\/\\/|data:image\\/(png|jpeg|webp|gif);base64,)/i.test(draftAvatarUrl)) {
+      const img = document.createElement("img");
+      img.src = draftAvatarUrl;
+      img.alt = "preview";
+      img.className = "avatar-img";
+      img.onerror = () => { els.profilePreviewAvatar.textContent = draftEmoji; };
+      els.profilePreviewAvatar.replaceChildren(img);
       els.clearProfileImageBtn.hidden = false;
     } else {
       els.profilePreviewAvatar.textContent = draftEmoji;
+      els.profilePreviewAvatar.replaceChildren(document.createTextNode(draftEmoji));
       els.clearProfileImageBtn.hidden = true;
     }
 
@@ -494,15 +521,11 @@
       const myNode = data[deviceUser];
       const profile = data.profiles[deviceUser];
 
-      if (myNode.isSleeping) {
-        Storage.wakeUp(deviceUser).then((log) => {
-          showToast(`☀️ ${profile.name}ตื่นแล้ว! นอนไป ${Calc.formatDurationThai(log.durationMinutes)}`);
-        });
-      } else {
-        Storage.startSleep(deviceUser).then(() => {
-          showToast(`🌙 ${profile.name}เข้านอนแล้ว ฝันดีนะ`);
-        });
-      }
+      els.sleepToggleBtn.disabled = true;
+      const action = myNode.isSleeping
+        ? Storage.wakeUp(deviceUser).then((log) => showToast(`☀️ ${profile.name}ตื่นแล้ว! นอนไป ${Calc.formatDurationThai(log.durationMinutes)}`))
+        : Storage.startSleep(deviceUser).then(() => showToast(`🌙 ${profile.name}เข้านอนแล้ว ฝันดีนะ`));
+      action.catch(handleActionError).finally(() => { els.sleepToggleBtn.disabled = false; });
     });
 
     // Manual Sleep Modal
@@ -534,11 +557,16 @@
         return;
       }
 
+      const submitButton = els.manualSleepForm.querySelector('button[type="submit"]');
+      submitButton.disabled = true;
       Storage.addManualLog(targetUser, bedMs, wakeMs).then(() => {
         activeViewUser = targetUser;
         closeManualModal();
         showToast("บันทึกเวลานอนย้อนหลังเรียบร้อยแล้ว");
-      });
+      }).catch((error) => {
+        els.manualError.textContent = error.message || "บันทึกไม่สำเร็จ กรุณาลองใหม่";
+        els.manualError.hidden = false;
+      }).finally(() => { submitButton.disabled = false; });
     });
 
     // Profile Modal
@@ -564,6 +592,11 @@
     els.profileImageInput.addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+      if (!/^image\\/(png|jpeg|webp)$/i.test(file.type) || file.size > 5 * 1024 * 1024) {
+        showToast("กรุณาเลือกภาพ PNG, JPG หรือ WebP ขนาดไม่เกิน 5 MB");
+        els.profileImageInput.value = "";
+        return;
+      }
       resizeImageToDataUrl(file, 128)
         .then((dataUrl) => {
           draftAvatarUrl = dataUrl;
@@ -594,7 +627,7 @@
       }).then(() => {
         closeProfileModal();
         showToast(`อัปเดตโปรไฟล์ "${newName}" เรียบร้อยแล้ว`);
-      });
+      }).catch(handleActionError);
     });
 
     // Delete Log
@@ -605,7 +638,7 @@
       if (logId && confirm("ต้องการลบประวัติการนอนรายการนี้ใช่ไหม?")) {
         Storage.deleteLog(activeViewUser, logId).then(() => {
           showToast("ลบรายการเรียบร้อยแล้ว");
-        });
+        }).catch(handleActionError);
       }
     });
 
