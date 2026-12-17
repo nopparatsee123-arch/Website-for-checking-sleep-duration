@@ -662,17 +662,18 @@
   }
 
   window.addEventListener("sleepduo:ready", (event) => {
-    deviceUser = event.detail.role;
+    const sharedAccess = event.detail.role === "shared";
+    deviceUser = sharedAccess ? Storage.getDeviceUser() : event.detail.role;
     activeViewUser = deviceUser;
-    // Each signed-in account can edit only its own records and profile.
-    els.deviceBtnMe.hidden = deviceUser !== "me";
-    els.deviceBtnPartner.hidden = deviceUser !== "partner";
-    els.deviceBtnMe.disabled = deviceUser !== "me";
-    els.deviceBtnPartner.disabled = deviceUser !== "partner";
-    els.profileTabMe.hidden = deviceUser !== "me";
-    els.profileTabPartner.hidden = deviceUser !== "partner";
+    // Shared anniversary-code access can switch between both profiles.
+    els.deviceBtnMe.hidden = !sharedAccess && deviceUser !== "me";
+    els.deviceBtnPartner.hidden = !sharedAccess && deviceUser !== "partner";
+    els.deviceBtnMe.disabled = !sharedAccess && deviceUser !== "me";
+    els.deviceBtnPartner.disabled = !sharedAccess && deviceUser !== "partner";
+    els.profileTabMe.hidden = !sharedAccess && deviceUser !== "me";
+    els.profileTabPartner.hidden = !sharedAccess && deviceUser !== "partner";
     els.manualUserSelect.value = deviceUser;
-    els.manualUserSelect.disabled = true;
+    els.manualUserSelect.disabled = !sharedAccess;
     bindEvents();
     Storage.init(() => { renderAll(); });
     startLiveTimer();
