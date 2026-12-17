@@ -13,7 +13,21 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="app-shell">
+  <section id="authGate" class="auth-gate" aria-labelledby="authTitle">
+    <form id="loginForm" class="auth-card">
+      <div class="brand-icon" aria-hidden="true">🌙</div>
+      <h1 id="authTitle">เข้าสู่ระบบ SleepDuo</h1>
+      <p>ใช้บัญชีของแต่ละคนเพื่อดูข้อมูลการนอนร่วมกัน</p>
+      <label for="loginEmail">อีเมล</label>
+      <input id="loginEmail" type="email" autocomplete="username" required />
+      <label for="loginPassword">รหัสผ่าน</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" required />
+      <p id="loginError" class="form-error" role="alert" hidden></p>
+      <button class="btn-primary" type="submit">เข้าสู่ระบบ</button>
+      <button id="logoutBtn" class="btn-secondary" type="button" hidden>ออกจากระบบ</button>
+    </form>
+  </section>
+  <div class="app-shell" id="appRoot" hidden>
     <!-- Mobile Sidebar Backdrop -->
     <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
@@ -386,9 +400,11 @@
   <!-- Firebase Compat SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 
   <!-- App Modules -->
   <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
   <script src="js/sleep.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/chart.js"></script>
