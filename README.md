@@ -1,42 +1,50 @@
 # SleepDuo — ระบบติดตามการนอนสำหรับ 2 คน
 
-## รูปแบบการเข้าใช้งาน
-- ทั้งสองคนใช้รหัสวันครบรอบรหัสเดียวกันเพื่อเข้าสู่เว็บไซต์
-- หลังเข้าสู่ระบบ สามารถสลับโปรไฟล์ "ผม" และ "แมวอ้วง" เพื่อบันทึกข้อมูลให้คนที่เลือก
-- ข้อมูลซิงค์ร่วมกันผ่าน Firebase Realtime Database แบบเรียลไทม์
+## รูปแบบการใช้งาน
+- ใช้บัญชีกลางเพียงบัญชีเดียว
+- หน้าเว็บกรอกชื่อบัญชีกลางและรหัสผ่าน โดยไม่ต้องกรอกอีเมล
+- หลังเข้าสู่ระบบ เลือกโปรไฟล์ "ผม" หรือ "แมวอ้วง"
+- ข้อมูลสองโปรไฟล์แยกกันและเปรียบเทียบใน Dashboard เดียวกัน
+- ข้อมูลซิงก์ผ่าน Firebase Realtime Database
+- Firebase Auth จดจำเซสชันบนอุปกรณ์เดิม
 
-## ตั้งค่า Firebase
+## ความปลอดภัยและข้อมูลเดิม
+- Username/Password เก็บใน Firebase Secret Manager เท่านั้น ห้ามใส่ใน JavaScript หรือ GitHub
+- Cloud Function ตรวจสอบข้อมูลรับรองฝั่งเซิร์ฟเวอร์แล้วออก Firebase Custom Token
+- คง UID เดิม `4AYMcsB0slgjByIDVsoG9KgCcQf1` เพื่อให้ Realtime Database Rules เดิมยังเข้าถึงข้อมูลชุดเดิมได้
+- ห้ามเปิดฐานข้อมูลเป็น public read/write
+- ห้ามลบบัญชี Firebase Auth เดิมหรือเปลี่ยน UID ก่อนทดสอบระบบใหม่สำเร็จ
 
-1. สร้างโปรเจกต์ Firebase และ Web App แล้วตั้งค่าใน `js/config.js`
-2. สร้าง Realtime Database ใน Location ที่ต้องการ แล้วตรวจสอบ `databaseURL` ใน `js/config.js`
-3. ไปที่ Authentication > Sign-in method แล้วเปิด Email/Password
-4. ไปที่ Authentication > Users > Add user
-5. สร้างบัญชีกลางโดยใช้อีเมล `sleepduo-access@example.com` และตั้ง Password เป็นรหัสที่ทั้งสองคนตกลงใช้
-6. คัดลอก UID ของบัญชีกลางจากหน้า Users แล้วใส่ใน `js/config.js` ที่ `SHARED_AUTH.uid`
-7. เปิด `database.rules.json` แล้วแทน `REPLACE_WITH_SHARED_AUTH_UID` ด้วย UID เดียวกัน จากนั้นนำ Rules ไปวางใน Realtime Database > Rules แล้วกด Publish
+## ตั้งค่าและ Deploy (ต้องทำก่อนเปิดใช้หน้า Login ใหม่)
+ต้องใช้ Firebase CLI และสิทธิ์เจ้าของโปรเจกต์
 
-**ข้อควรทราบ:** ทั้งสองคนใช้บัญชี Firebase เดียวกัน จึงมีสิทธิ์อ่านและแก้ไขข้อมูลของทั้งสองโปรไฟล์ได้เหมือนกัน รหัสวันครบรอบอาจเดาได้ง่าย หากต้องการความปลอดภัยสูงขึ้นควรใช้รหัสที่ยาวและคาดเดายาก ไม่ควรใช้วันเดือนปีเกิดหรือข้อมูลสาธารณะ
+1. `firebase use sleepduo-fcf50`
+2. ตั้งชื่อบัญชีกลางเป็น Secret:
+   `firebase functions:secrets:set SLEEPDUO_USERNAME`
+3. ตั้งรหัสผ่านเป็น Secret:
+   `firebase functions:secrets:set SLEEPDUO_PASSWORD`
+4. ติดตั้งและ Deploy:
+   `cd functions && npm install && cd ..`
+   `firebase deploy --only functions:loginWithUsername`
+5. ตรวจสอบว่าบัญชีเดิมที่มี UID ข้างต้นยังอยู่ใน Firebase Authentication
+6. ตรวจสอบ Realtime Database Rules ให้คงสิทธิ์ UID เดิม
+7. ทดสอบล็อกอิน อ่าน/เขียนข้อมูล และเปิดจากอุปกรณ์ที่สองก่อนนำ branch นี้ขึ้นใช้งานจริง
 
-**ห้าม** ใช้ Rules แบบ public read/write หรือ `.read: true` / `.write: true` เพราะจะเปิดข้อมูลให้บุคคลทั่วไป
+Cloud Functions อาจต้องเปิดใช้ Billing (Blaze) ตามข้อกำหนดของ Firebase/Google Cloud
 
-## Deploy ด้วย GitHub Pages
+## Firebase Web App
+- Project: `sleepduo-fcf50`
+- Realtime Database: Singapore (`asia-southeast1`)
+- Root path: `sleepDuoData`
 
-1. Merge โค้ด Branch ที่ตั้งค่าแล้วเข้า branch ที่จะเผยแพร่ (โดยทั่วไปคือ `main`)
-2. ไปที่ Repository > Settings > Pages
-3. เลือก Deploy from a branch
-4. เลือก branch `main` และ folder `/ (root)` แล้ว Save
-5. รอ GitHub Pages เผยแพร่เว็บไซต์ แล้วเปิด URL ที่ GitHub แสดง
+Firebase Web API key เป็นค่าระบุโปรเจกต์ ไม่ใช่รหัสผ่าน ส่วนรหัสผ่านบัญชีต้องอยู่ใน Secret Manager เท่านั้น
 
-## วิธีใช้งาน
-
-- ทั้งสองคนเปิดเว็บไซต์และกรอกรหัสวันครบรอบเดียวกัน
-- เลือกโปรไฟล์ของตัวเองจากแถบ "เครื่องนี้ใครใช้"
-- สลับดูข้อมูลของอีกคนได้ และบันทึกข้อมูลย้อนหลังได้ทั้งสองโปรไฟล์
-- กดออกจากระบบเมื่อต้องการล็อกเว็บไซต์บนเครื่องนั้น
+## GitHub Pages
+1. Deploy และทดสอบ Cloud Function ก่อน
+2. ตรวจสอบ branch นี้ แล้วค่อย merge เข้า branch ที่ GitHub Pages ใช้งาน
+3. Settings > Pages > Deploy from a branch > `main` > `/(root)`
 
 ## หมายเหตุ
-
-- Firebase Web config ใช้ระบุโปรเจกต์ ไม่ใช่รหัสผ่าน
-- ห้าม commit รหัสวันครบรอบหรือรหัสผ่านจริงลง GitHub
-- ก่อนใช้งานจริง ให้ทดสอบการเข้าสู่ระบบและ Firebase Rules
-- คะแนนการนอนเป็นคะแนนติดตามส่วนตัว ไม่ใช่การประเมินทางการแพทย์
+- ไม่มีอีเมลในหน้าล็อกอิน แต่ Firebase ยังใช้ UID ภายในสำหรับสิทธิ์ข้อมูล
+- การเปลี่ยนวิธีล็อกอินไม่ได้ย้ายหรือลบข้อมูล Realtime Database
+- คะแนนการนอนเป็นตัวติดตามส่วนตัว ไม่ใช่การประเมินทางการแพทย์
