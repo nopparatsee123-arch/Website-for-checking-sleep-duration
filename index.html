@@ -17,9 +17,11 @@
     <form id="loginForm" class="auth-card">
       <div class="brand-icon" aria-hidden="true">🌙</div>
       <h1 id="authTitle">เข้าสู่ระบบ SleepDuo</h1>
-      <p>พื้นที่ส่วนตัวของเรา ใส่รหัสวันครบรอบเพื่อเข้าสู่ SleepDuo</p>
-      <label for="loginPassword">รหัสวันครบรอบ</label>
-      <input id="loginPassword" type="password" inputmode="numeric" autocomplete="current-password" placeholder="กรอกรหัสของเรา" required />
+      <p>เข้าสู่บัญชีกลางเพื่อเลือกโปรไฟล์และซิงก์ข้อมูลออนไลน์</p>
+      <label for="loginUsername">ชื่อบัญชีกลาง</label>
+      <input id="loginUsername" type="text" autocomplete="username" placeholder="ชื่อบัญชี" autocapitalize="none" spellcheck="false" required />
+      <label for="loginPassword">รหัสผ่าน</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" placeholder="รหัสผ่าน" required />
       <p id="loginError" class="form-error" role="alert" hidden></p>
       <button class="btn-primary" type="submit">เข้าสู่ระบบ</button>
      </form>
@@ -399,6 +401,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 
   <!-- App Modules -->
   <script src="js/config.js"></script>
