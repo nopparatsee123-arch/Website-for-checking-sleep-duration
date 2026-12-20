@@ -23,7 +23,7 @@ window.APP_CONFIG = {
   // บัญชี Firebase Auth กลางสำหรับทั้งสองคน
   // สร้างผู้ใช้ด้วยอีเมลนี้ใน Firebase Authentication และตั้งรหัสผ่านเป็นรหัสวันครบรอบ
   SHARED_AUTH: {
-    email: "sleepduo-access@example.com",
+    email: "sleepduo-access@gmail.com",
     uid: "4AYMcsB0slgjByIDVsoG9KgCcQf1"
   },
 
