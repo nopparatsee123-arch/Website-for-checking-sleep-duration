@@ -1,5 +1,5 @@
-/* Shared anniversary-code gate for the two-person SleepDuo space.
- * The code is verified by Firebase Authentication; it is never stored in this file.
+/* Shared username/password login via Firebase Callable Function.
+ * Credentials are verified server-side; no email is requested or stored in the browser.
  */
 (function () {
   const cfg = window.APP_CONFIG || {};
@@ -7,47 +7,49 @@
   const gate = document.getElementById("authGate");
   const app = document.getElementById("appRoot");
   const form = document.getElementById("loginForm");
+  const username = document.getElementById("loginUsername");
   const password = document.getElementById("loginPassword");
   const errorEl = document.getElementById("loginError");
   const logout = document.getElementById("logoutBtn");
-  let auth = null;
 
   function showError(message) {
     errorEl.textContent = message;
     errorEl.hidden = false;
   }
-
   function showLogin(message) {
     app.hidden = true;
     gate.hidden = false;
     logout.hidden = true;
     if (message) showError(message);
   }
-
   function configured() {
     const f = cfg.FIREBASE_CONFIG || {};
-    return Boolean(
-      f.apiKey && f.authDomain && f.databaseURL && f.projectId &&
-      shared.email && shared.uid
-    );
+    return Boolean(f.apiKey && f.authDomain && f.databaseURL && f.projectId &&
+      shared.uid && shared.functionsRegion);
   }
 
-  if (!configured() || !window.firebase || !firebase.auth) {
-    showLogin("ยังตั้งค่า Firebase ไม่ครบ กรุณาสร้างบัญชีรหัสร่วมใน Authentication และใส่ UID ใน js/config.js ก่อน");
+  if (!configured() || !window.firebase || !firebase.auth || !firebase.functions) {
+    showLogin("ระบบเข้าสู่ระบบยังตั้งค่าไม่ครบ กรุณาตรวจสอบ Firebase และ Cloud Functions");
     form.addEventListener("submit", event => {
       event.preventDefault();
-      showError("ระบบยังไม่พร้อมใช้งาน กรุณาตั้งค่า Firebase ให้ครบก่อน");
+      showError("ระบบยังไม่พร้อมใช้งาน กรุณาติดต่อผู้ดูแลระบบ");
     });
     return;
   }
 
   try {
     if (!firebase.apps.length) firebase.initializeApp(cfg.FIREBASE_CONFIG);
-    auth = firebase.auth();
   } catch (error) {
     showLogin("เริ่มต้น Firebase ไม่สำเร็จ กรุณาตรวจสอบการตั้งค่า");
     return;
   }
+
+  const auth = firebase.auth();
+  const functions = firebase.app().functions(shared.functionsRegion);
+  const loginWithUsername = functions.httpsCallable("loginWithUsername");
+  auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(error => {
+    console.warn("ตั้งค่าการจดจำเซสชันไม่สำเร็จ:", error);
+  });
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
@@ -55,17 +57,22 @@
     const submit = form.querySelector('button[type="submit"]');
     submit.disabled = true;
     try {
-      await auth.signInWithEmailAndPassword(shared.email, password.value);
+      const result = await loginWithUsername({
+        username: username.value.trim(),
+        password: password.value
+      });
+      if (!result.data || !result.data.token) throw new Error("missing-token");
+      await auth.signInWithCustomToken(result.data.token);
       password.value = "";
     } catch (error) {
-      showError("รหัสไม่ถูกต้อง หรือยังไม่ได้สร้างบัญชีรหัสร่วมใน Firebase");
+      console.error("SleepDuo login failed:", error);
+      showError("ชื่อบัญชีหรือรหัสผ่านไม่ถูกต้อง หรือระบบล็อกอินยังไม่ได้เปิดใช้งาน");
     } finally {
       submit.disabled = false;
     }
   });
 
   logout.addEventListener("click", () => auth.signOut());
-
   auth.onAuthStateChanged(user => {
     if (!user) {
       window.SleepDuoRole = null;
