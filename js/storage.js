@@ -105,28 +105,6 @@ window.SleepStorage = (function () {
     return Boolean(cfg && cfg.databaseURL && cfg.databaseURL.trim() !== "");
   }
 
-  function readLocalData() {
-    try {
-      const key = window.APP_CONFIG.STORAGE_KEYS.LOCAL_DATA;
-      const raw = localStorage.getItem(key);
-      if (!raw) return cloneDefault();
-      return normalizeAllData(JSON.parse(raw));
-    } catch (e) {
-      return cloneDefault();
-    }
-  }
-
-  function writeLocalData(data) {
-    try {
-      const key = window.APP_CONFIG.STORAGE_KEYS.LOCAL_DATA;
-      localStorage.setItem(key, JSON.stringify(data));
-      return true;
-    } catch (e) {
-      console.error("ไม่สามารถบันทึก localStorage ได้:", e);
-      throw new Error("พื้นที่จัดเก็บเต็มหรือเบราว์เซอร์ไม่อนุญาตให้บันทึกข้อมูล");
-    }
-  }
-
   function notifyChange() {
     if (typeof onChangeCallback === "function") {
       onChangeCallback(currentData, mode);
