@@ -105,28 +105,6 @@ window.SleepStorage = (function () {
     return Boolean(cfg && cfg.databaseURL && cfg.databaseURL.trim() !== "");
   }
 
-  function readLocalData() {
-    try {
-      const key = window.APP_CONFIG.STORAGE_KEYS.LOCAL_DATA;
-      const raw = localStorage.getItem(key);
-      if (!raw) return cloneDefault();
-      return normalizeAllData(JSON.parse(raw));
-    } catch (e) {
-      return cloneDefault();
-    }
-  }
-
-  function writeLocalData(data) {
-    try {
-      const key = window.APP_CONFIG.STORAGE_KEYS.LOCAL_DATA;
-      localStorage.setItem(key, JSON.stringify(data));
-      return true;
-    } catch (e) {
-      console.error("ไม่สามารถบันทึก localStorage ได้:", e);
-      throw new Error("พื้นที่จัดเก็บเต็มหรือเบราว์เซอร์ไม่อนุญาตให้บันทึกข้อมูล");
-    }
-  }
-
   function notifyChange() {
     if (typeof onChangeCallback === "function") {
       onChangeCallback(currentData, mode);
@@ -135,46 +113,61 @@ window.SleepStorage = (function () {
 
   function init(callback) {
     onChangeCallback = callback;
-
-    if (isFirebaseConfigured() && window.firebase) {
-      try {
-        if (!firebase.apps.length) {
-          firebase.initializeApp(window.APP_CONFIG.FIREBASE_CONFIG);
-        }
-        db = firebase.database();
-        mode = "firebase";
-
-        const rootRef = db.ref(window.APP_CONFIG.FIREBASE_ROOT_PATH);
-        rootRef.on(
-          "value",
-          (snapshot) => {
-            const val = snapshot.val();
-            currentData = val ? normalizeAllData(val) : cloneDefault();
-            notifyChange();
-          },
-          (err) => {
-            console.error("Firebase read error, switching to localStorage:", err);
-            mode = "local";
-            currentData = readLocalData();
-            notifyChange();
-          }
-        );
-        return;
-      } catch (err) {
-        console.warn("Firebase init failed, using localStorage fallback:", err);
-      }
-    }
-
-    mode = "local";
-    currentData = readLocalData();
+    currentData = cloneDefault();
+    mode = "connecting";
+    let isConnected = false;
+    let hasInitialSnapshot = false;
     notifyChange();
 
-    window.addEventListener("storage", (event) => {
-      if (event.key === window.APP_CONFIG.STORAGE_KEYS.LOCAL_DATA) {
-        currentData = readLocalData();
+    const cfg = window.APP_CONFIG || {};
+    const authUser = window.firebase && firebase.auth ? firebase.auth().currentUser : null;
+    const expectedUid = cfg.SHARED_AUTH && cfg.SHARED_AUTH.uid;
+
+    if (!isFirebaseConfigured() || !window.firebase || !firebase.database ||
+        !authUser || !expectedUid || authUser.uid !== expectedUid) {
+      mode = "error";
+      console.error("SleepDuo requires an authenticated shared Firebase account before loading data.");
+      notifyChange();
+      return;
+    }
+
+    try {
+      if (!firebase.apps.length) firebase.initializeApp(cfg.FIREBASE_CONFIG);
+      db = firebase.database();
+
+      db.ref(".info/connected").on("value", (snapshot) => {
+        isConnected = snapshot.val() === true;
+        if (!isConnected) {
+          mode = "offline";
+        } else if (hasInitialSnapshot) {
+          mode = "firebase";
+        } else {
+          mode = "connecting";
+        }
         notifyChange();
-      }
-    });
+      });
+
+      const rootRef = db.ref(cfg.FIREBASE_ROOT_PATH);
+      rootRef.on(
+        "value",
+        (snapshot) => {
+          const val = snapshot.val();
+          currentData = val ? normalizeAllData(val) : cloneDefault();
+          hasInitialSnapshot = true;
+          mode = isConnected ? "firebase" : "offline";
+          notifyChange();
+        },
+        (err) => {
+          console.error("Firebase read failed; local fallback is disabled:", err);
+          mode = "error";
+          notifyChange();
+        }
+      );
+    } catch (err) {
+      console.error("Firebase initialization failed; local fallback is disabled:", err);
+      mode = "error";
+      notifyChange();
+    }
   }
 
   function canEdit(userId) {
@@ -209,21 +202,23 @@ window.SleepStorage = (function () {
     return mode;
   }
 
-  function persistUserNode(userId, userNode) {
-    currentData[userId] = normalizeUserNode(userNode);
-
-    if (mode === "firebase" && db) {
-      const rootPath = window.APP_CONFIG.FIREBASE_ROOT_PATH;
-      return db.ref(`${rootPath}/${userId}`).set(currentData[userId]);
-    } else {
-      try {
-        writeLocalData(currentData);
-        notifyChange();
-        return Promise.resolve();
-      } catch (error) {
-        return Promise.reject(error);
-      }
+  function requireOnlineDatabase() {
+    if (mode !== "firebase" || !db) {
+      return Promise.reject(new Error(
+        mode === "offline"
+          ? "ขณะนี้ออฟไลน์ ยังไม่ได้บันทึกข้อมูล กรุณาเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง"
+          : "Firebase ยังไม่พร้อมใช้งาน ข้อมูลยังไม่ได้ถูกบันทึก กรุณาตรวจสอบการเข้าสู่ระบบและสิทธิ์ฐานข้อมูล"
+      ));
     }
+    return Promise.resolve();
+  }
+
+  function persistUserNode(userId, userNode) {
+    const normalized = normalizeUserNode(userNode);
+    return requireOnlineDatabase().then(() => {
+      const rootPath = window.APP_CONFIG.FIREBASE_ROOT_PATH;
+      return db.ref(`${rootPath}/${userId}`).set(normalized);
+    });
   }
 
   function updateProfile(userId, profilePatch) {
@@ -234,20 +229,10 @@ window.SleepStorage = (function () {
       { ...currentData.profiles[target], ...profilePatch },
       defaults[target]
     );
-    currentData.profiles[target] = merged;
-
-    if (mode === "firebase" && db) {
+    return requireOnlineDatabase().then(() => {
       const rootPath = window.APP_CONFIG.FIREBASE_ROOT_PATH;
       return db.ref(`${rootPath}/profiles/${target}`).set(merged);
-    } else {
-      try {
-        writeLocalData(currentData);
-        notifyChange();
-        return Promise.resolve();
-      } catch (error) {
-        return Promise.reject(error);
-      }
-    }
+    });
   }
 
   function startSleep(userId, startMs = Date.now()) {

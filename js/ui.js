@@ -197,8 +197,13 @@
 
     const mode = Storage.getConnectionMode();
     els.syncBadge.className = `sync-badge ${mode === "firebase" ? "online" : "local"}`;
-    els.syncText.textContent =
-      mode === "firebase" ? "ซิงค์เรียลไทม์ (Firebase)" : "โหมดออฟไลน์ (LocalStorage)";
+    const syncMessages = {
+      firebase: "ออนไลน์ — ซิงค์เรียลไทม์",
+      connecting: "กำลังเชื่อมต่อ Firebase...",
+      offline: "ออฟไลน์ — ยังไม่บันทึกข้อมูล",
+      error: "Firebase ผิดพลาด — ไม่ได้บันทึกข้อมูล"
+    };
+    els.syncText.textContent = syncMessages[mode] || "ยังไม่พร้อมซิงค์";
   }
 
   function renderKPIs(data) {
