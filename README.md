@@ -19,6 +19,14 @@
 
 **ห้าม** ใช้ Rules แบบ public read/write หรือ `.read: true` / `.write: true` เพราะจะเปิดข้อมูลให้บุคคลทั่วไป
 
+## การซิงค์ออนไลน์และการแก้ปัญหา
+
+- ข้อมูลการนอนและโปรไฟล์ต้องอ่าน/เขียนผ่าน Firebase Realtime Database เท่านั้น
+- หาก Firebase ออฟไลน์ อ่านข้อมูลไม่ได้ หรือสิทธิ์ไม่ผ่าน ระบบจะแจ้งสถานะและปฏิเสธการบันทึก แทนการสลับไปเก็บข้อมูลการนอนใน LocalStorage
+- ตรวจสอบว่า Firebase Authentication มีผู้ใช้ที่ UID ตรงกับ `SHARED_AUTH.uid` ใน `js/config.js` และ Database Rules อนุญาต UID เดียวกัน
+- ตรวจสอบ `databaseURL` และเผยแพร่ Rules ใน Firebase Realtime Database > Rules
+- ข้อมูล LocalStorage จากเวอร์ชันเก่าจะไม่ถูกลบ แต่จะไม่ถูกนำมาแสดงหรือซิงค์อัตโนมัติ เพื่อป้องกันการเขียนทับข้อมูลออนไลน์โดยไม่ตั้งใจ
+
 ## Deploy ด้วย GitHub Pages
 
 1. Merge โค้ด Branch ที่ตั้งค่าแล้วเข้า branch ที่จะเผยแพร่ (โดยทั่วไปคือ `main`)
